@@ -1,18 +1,22 @@
 :root {
-  /* Color Palette */
-  --bg-kraft: #f8fafc; /* Clean Slate 50 Background */
+  /* Color Palette - Premium Botanical & Gold Trust */
+  --bg-kraft: #f8fafc; /* Crisp Slate Background */
   --bg-card: #ffffff;
-  --text-dark: #0f172a; /* Dark Slate 900 */
-  --text-muted: #64748b; /* Muted Slate 500 */
-  --primary-green: #0e3e2f; /* Deep forest emerald */
-  --primary-green-hover: #061d15;
-  --accent-gold: #c5a059;
-  --accent-gold-light: #fcfaf2;
-  --offer-orange: #f97316;
+  --text-dark: #0f172a; /* Rich Slate 900 */
+  --text-muted: #475569; /* Slate 600 */
+  --primary-green: #083c2f; /* Deep Forest Emerald */
+  --primary-green-hover: #04241c;
+  --primary-light: #f0fdf4;
+  --accent-gold: #c6922b; /* Refined Solar Gold */
+  --accent-gold-hover: #b07f21;
+  --accent-gold-light: #fbf7ee;
+  --offer-orange: #d97706; /* Warm Amber */
+  --whatsapp-green: #25D366;
+  --whatsapp-hover: #1ebd5b;
   --border-color: #e2e8f0;
-  --shadow-sm: 0 2px 8px rgba(43, 45, 47, 0.05);
-  --shadow-md: 0 8px 24px rgba(43, 45, 47, 0.08);
-  --shadow-lg: 0 16px 40px rgba(43, 45, 47, 0.12);
+  --shadow-sm: 0 2px 8px rgba(8, 60, 47, 0.04);
+  --shadow-md: 0 8px 24px rgba(8, 60, 47, 0.07);
+  --shadow-lg: 0 16px 48px rgba(8, 60, 47, 0.1);
   
   /* Fonts */
   --font-sans: 'Outfit', 'Inter', system-ui, -apple-system, sans-serif;
@@ -44,8 +48,10 @@ body {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
-  max-width: 1280px;
-  margin: 0 auto;
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
   position: relative;
   background-color: var(--bg-kraft);
 }
