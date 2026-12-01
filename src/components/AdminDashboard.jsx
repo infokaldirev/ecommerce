@@ -1,6 +1,17 @@
 import React from 'react';
 import { supabase } from '../supabaseClient';
 export default function AdminDashboard(props) {
+  const [editingBannerId, setEditingBannerId] = React.useState(null);
+  const [uploadingBannerSlot, setUploadingBannerSlot] = React.useState(null);
+  const [bannerFormData, setBannerFormData] = React.useState({
+    name: '',
+    desktopImg: '',
+    mobileImg: '',
+    actionType: 'none',
+    actionTarget: '',
+    active: true
+  });
+
   const {
     isAdminUnlocked,
     adminPasscode,
@@ -105,7 +116,11 @@ export default function AdminDashboard(props) {
     getProductImage,
     getProductAlt,
     getComboImage,
-    isVideoUrl
+    isVideoUrl,
+    promoBanners = [],
+    setPromoBanners,
+    handleSavePromoBanners,
+    uploadFileToCloudinary
   } = props;
 
     if (!isAdminUnlocked) {
@@ -227,6 +242,17 @@ export default function AdminDashboard(props) {
                 </svg>
                 Redes Sociales
               </button>
+              <button
+                className={`sidebar-nav-btn ${adminActiveTab === "banners" ? "active" : ""}`}
+                onClick={() => setAdminActiveTab("banners")}
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" style={{ marginRight: "10px" }}>
+                  <rect x="2" y="3" width="20" height="14" rx="2"></rect>
+                  <line x1="8" y1="21" x2="16" y2="21"></line>
+                  <line x1="12" y1="17" x2="12" y2="21"></line>
+                </svg>
+                Banners de Portada
+              </button>
             </nav>
           </div>
           
@@ -256,7 +282,7 @@ export default function AdminDashboard(props) {
             <div className="topbar-title-section">
               <span className="admin-dash-subtitle">Panel Master</span>
               <h2 style={{ fontSize: '1.25rem', margin: 0 }}>
-                {adminActiveTab === "dashboard" ? "Estadísticas e Indicadores de Negocio" : adminActiveTab === "config" ? "Gestión de Ajustes & Catálogo" : adminActiveTab === "orders" ? "Logística e Historial de Pedidos" : adminActiveTab === "stocks" ? "Control de Almacenes & Multi-Stock" : adminActiveTab === "extras" ? "Administración de FAQs & Testimonios" : "Gestión de Redes Sociales"}
+                {adminActiveTab === "dashboard" ? "Estadísticas e Indicadores de Negocio" : adminActiveTab === "config" ? "Gestión de Ajustes & Catálogo" : adminActiveTab === "orders" ? "Logística e Historial de Pedidos" : adminActiveTab === "stocks" ? "Control de Almacenes & Multi-Stock" : adminActiveTab === "extras" ? "Administración de FAQs & Testimonios" : adminActiveTab === "social" ? "Gestión de Redes Sociales" : "Gestión de Banners de Portada (Estilo Samsung)"}
               </h2>
             </div>
             
@@ -3410,11 +3436,450 @@ export default function AdminDashboard(props) {
                           );
                         })
                       )}
-                    </div>
+
+                                </div>
                   </div>
                 </div>
               </div>
             )}
+            {/* ==================== TAB 7: GESTIÓN DE BANNERS DE PORTADA (IMÁGENES RESPONSIVE) ==================== */}
+            {adminActiveTab === "banners" && (() => {
+              const sortedBanners = [...(promoBanners || [])]
+                .map((b, idx) => ({
+                  ...b,
+                  name: b.name || b.title || `Promoción ${idx + 1}`,
+                  desktopImg: b.desktopImg || b.imgSrc || '',
+                  mobileImg: b.mobileImg || b.imgSrc || '',
+                  actionType: b.actionType || 'none',
+                  actionTarget: b.actionTarget || '',
+                  active: b.active !== false,
+                  order: typeof b.order === 'number' ? b.order : idx
+                }))
+                .sort((a, b) => a.order - b.order);
+
+              const handleMoveBanner = async (index, direction) => {
+                const targetIndex = index + direction;
+                if (targetIndex < 0 || targetIndex >= sortedBanners.length) return;
+                const reordered = [...sortedBanners];
+                const [moved] = reordered.splice(index, 1);
+                reordered.splice(targetIndex, 0, moved);
+                const normalized = reordered.map((b, i) => ({ ...b, order: i }));
+                if (handleSavePromoBanners) await handleSavePromoBanners(normalized);
+              };
+
+              const handleBannerImageUpload = async (e, slot) => {
+                const file = e.target.files?.[0];
+                if (!file || !uploadFileToCloudinary) return;
+                setUploadingBannerSlot(slot);
+                const url = await uploadFileToCloudinary(file);
+                setUploadingBannerSlot(null);
+                e.target.value = '';
+                if (url) {
+                  setBannerFormData(prev => ({
+                    ...prev,
+                    [slot === 'desktop' ? 'desktopImg' : 'mobileImg']: url
+                  }));
+                }
+              };
+
+              return (
+                <div className="admin-banners-manager animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '1.75rem' }}>
+                  {/* Header Card */}
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', background: '#ffffff', padding: '1.5rem', borderRadius: '16px', border: '1px solid var(--border-color)', boxShadow: 'var(--shadow-sm)' }}>
+                    <div>
+                      <h3 style={{ margin: '0 0 6px 0', fontSize: '1.35rem', fontWeight: 850, color: 'var(--primary-green)' }}>
+                        Banners de Portada (Imágenes Promocionales del Mes)
+                      </h3>
+                      <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--text-muted)', maxWidth: '680px', lineHeight: 1.45 }}>
+                        Sube tus diseños publicitarios listos sin textos encima. Coloca la <strong>versión horizontal para computadora</strong> y la <strong>versión vertical para celular</strong>, y ordénalos con las flechas ↑ ↓ para elegir qué promoción sale primero.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setBannerFormData({
+                          id: Date.now(),
+                          name: '',
+                          desktopImg: '',
+                          mobileImg: '',
+                          actionType: 'none',
+                          actionTarget: '',
+                          active: true
+                        });
+                        setEditingBannerId('new');
+                      }}
+                      className="btn-dash-save"
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '0.8rem 1.4rem', fontSize: '0.92rem' }}
+                    >
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                      Subir Nuevo Banner
+                    </button>
+                  </div>
+
+                  {/* Size Guide Strip */}
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1rem' }}>
+                    <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '12px', padding: '0.9rem 1.15rem', display: 'flex', alignItems: 'center', gap: '12px' }}>
+                      <div style={{ width: '38px', height: '38px', borderRadius: '10px', background: '#0e3e2f', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><rect x="2" y="3" width="20" height="14" rx="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
+                      </div>
+                      <div>
+                        <strong style={{ display: 'block', fontSize: '0.86rem', color: '#064e3b' }}>Computadora (Horizontal)</strong>
+                        <span style={{ fontSize: '0.78rem', color: '#047857' }}>Recomendado: 1920 × 680 px (o 16:6 panorámico)</span>
+                      </div>
+                    </div>
+                    <div style={{ background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: '12px', padding: '0.9rem 1.15rem', display: 'flex', alignItems: 'center', gap: '12px' }}>
+                      <div style={{ width: '38px', height: '38px', borderRadius: '10px', background: '#1e40af', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><rect x="5" y="2" width="14" height="20" rx="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
+                      </div>
+                      <div>
+                        <strong style={{ display: 'block', fontSize: '0.86rem', color: '#1e3a8a' }}>Celular (Vertical / 3:4 o 4:5)</strong>
+                        <span style={{ fontSize: '0.78rem', color: '#1d4ed8' }}>Recomendado: 900 × 1200 px o 1080 × 1350 px</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* CREATE / EDIT FORM */}
+                  {editingBannerId && (
+                    <div className="card-form animate-fade-in" style={{ background: '#ffffff', padding: '1.75rem', borderRadius: '18px', border: '2px solid var(--primary-green)', boxShadow: '0 10px 30px rgba(14,62,47,0.1)' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', borderBottom: '1px solid var(--border-color)', paddingBottom: '0.75rem' }}>
+                        <h4 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: 'var(--primary-green)' }}>
+                          {editingBannerId === 'new' ? 'Nuevo Banner Promocional' : 'Editar Banner Promocional'}
+                        </h4>
+                        <button
+                          type="button"
+                          onClick={() => setEditingBannerId(null)}
+                          style={{ background: '#f1f5f9', border: 'none', width: '32px', height: '32px', borderRadius: '50%', fontSize: '1.1rem', cursor: 'pointer', color: '#475569' }}
+                        >
+                          ✕
+                        </button>
+                      </div>
+
+                      <form onSubmit={async (e) => {
+                        e.preventDefault();
+                        if (!bannerFormData.desktopImg && !bannerFormData.mobileImg) {
+                          alert('Por favor sube o pega al menos una imagen (PC o Celular).');
+                          return;
+                        }
+                        let updated = [...sortedBanners];
+                        const payload = {
+                          id: editingBannerId === 'new' ? Date.now() : bannerFormData.id,
+                          name: bannerFormData.name.trim() || 'Promoción Kaldirev',
+                          desktopImg: bannerFormData.desktopImg.trim() || bannerFormData.mobileImg.trim(),
+                          mobileImg: bannerFormData.mobileImg.trim() || bannerFormData.desktopImg.trim(),
+                          actionType: bannerFormData.actionType || 'none',
+                          actionTarget: bannerFormData.actionTarget || '',
+                          active: bannerFormData.active !== false,
+                          order: editingBannerId === 'new' ? updated.length : (typeof bannerFormData.order === 'number' ? bannerFormData.order : updated.length)
+                        };
+                        if (editingBannerId === 'new') {
+                          updated.push(payload);
+                        } else {
+                          updated = updated.map(b => b.id === payload.id ? payload : b);
+                        }
+                        const normalized = updated.map((b, i) => ({ ...b, order: i }));
+                        if (handleSavePromoBanners) await handleSavePromoBanners(normalized);
+                        setEditingBannerId(null);
+                      }}>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+                          {/* Campaign Name */}
+                          <div className="form-group">
+                            <label className="form-label" style={{ fontWeight: 800 }}>Nombre de la Campaña / Mes *</label>
+                            <input
+                              type="text"
+                              className="form-input"
+                              required
+                              placeholder="Ej: Promo Diciembre — CordyCafé Energía"
+                              value={bannerFormData.name}
+                              onChange={(e) => setBannerFormData({ ...bannerFormData, name: e.target.value })}
+                            />
+                            <span style={{ fontSize: '0.75rem', color: '#64748b' }}>Solo sirve para organizarte en el Admin (no se escribe sobre la imagen).</span>
+                          </div>
+
+                          {/* Dual Upload Grid: Desktop & Mobile */}
+                          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '1.25rem' }}>
+                            {/* Desktop Image Slot */}
+                            <div style={{ background: '#f8fafc', border: '1.5px solid #e2e8f0', borderRadius: '14px', padding: '1rem', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                <label style={{ fontWeight: 800, fontSize: '0.9rem', color: '#0f172a' }}>1. Imagen Computadora (Horizontal)</label>
+                                <label style={{ background: 'var(--primary-green)', color: '#fff', padding: '6px 12px', borderRadius: '8px', fontSize: '0.78rem', fontWeight: 700, cursor: 'pointer' }}>
+                                  {uploadingBannerSlot === 'desktop' ? 'Subiendo...' : 'Subir Archivo'}
+                                  <input type="file" accept="image/*" style={{ display: 'none' }} onChange={(e) => handleBannerImageUpload(e, 'desktop')} disabled={uploadingBannerSlot !== null} />
+                                </label>
+                              </div>
+                              <input
+                                type="text"
+                                className="form-input"
+                                placeholder="O pega enlace URL / ruta (ej: products/...)"
+                                value={bannerFormData.desktopImg}
+                                onChange={(e) => setBannerFormData({ ...bannerFormData, desktopImg: e.target.value })}
+                              />
+                              <div style={{ width: '100%', aspectRatio: '16 / 6', background: '#e2e8f0', borderRadius: '10px', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px dashed #cbd5e1' }}>
+                                {bannerFormData.desktopImg ? (
+                                  <img src={resolveAssetUrl ? resolveAssetUrl(bannerFormData.desktopImg) : bannerFormData.desktopImg} alt="Vista previa PC" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                                ) : (
+                                  <span style={{ fontSize: '0.78rem', color: '#64748b' }}>Vista previa Horizontal (PC)</span>
+                                )}
+                              </div>
+                            </div>
+
+                            {/* Mobile Image Slot */}
+                            <div style={{ background: '#f8fafc', border: '1.5px solid #e2e8f0', borderRadius: '14px', padding: '1rem', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                <label style={{ fontWeight: 800, fontSize: '0.9rem', color: '#0f172a' }}>2. Imagen Celular (Vertical 3:4 / 4:5)</label>
+                                <label style={{ background: '#1e40af', color: '#fff', padding: '6px 12px', borderRadius: '8px', fontSize: '0.78rem', fontWeight: 700, cursor: 'pointer' }}>
+                                  {uploadingBannerSlot === 'mobile' ? 'Subiendo...' : 'Subir Archivo'}
+                                  <input type="file" accept="image/*" style={{ display: 'none' }} onChange={(e) => handleBannerImageUpload(e, 'mobile')} disabled={uploadingBannerSlot !== null} />
+                                </label>
+                              </div>
+                              <input
+                                type="text"
+                                className="form-input"
+                                placeholder="O pega enlace URL / ruta (si se deja vacío usa la de PC)"
+                                value={bannerFormData.mobileImg}
+                                onChange={(e) => setBannerFormData({ ...bannerFormData, mobileImg: e.target.value })}
+                              />
+                              <div style={{ width: '140px', margin: '0 auto', aspectRatio: '3 / 4', background: '#e2e8f0', borderRadius: '12px', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px dashed #cbd5e1' }}>
+                                {bannerFormData.mobileImg ? (
+                                  <img src={resolveAssetUrl ? resolveAssetUrl(bannerFormData.mobileImg) : bannerFormData.mobileImg} alt="Vista previa Celular" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                                ) : (
+                                  <span style={{ fontSize: '0.74rem', color: '#64748b', textAlign: 'center', padding: '8px' }}>Vista previa Celular</span>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Optional Click Action */}
+                          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1rem', background: '#f8fafc', padding: '1rem', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
+                            <div className="form-group" style={{ margin: 0 }}>
+                              <label className="form-label" style={{ fontWeight: 700 }}>Al tocar la imagen (Opcional)</label>
+                              <select
+                                className="form-input"
+                                value={bannerFormData.actionType}
+                                onChange={(e) => setBannerFormData({ ...bannerFormData, actionType: e.target.value, actionTarget: '' })}
+                              >
+                                <option value="none">Solo mostrar imagen (Sin enlace)</option>
+                                <option value="product">Abrir un Producto específico</option>
+                                <option value="combo">Abrir un Combo / Kit específico</option>
+                                <option value="category">Filtrar una Categoría</option>
+                                <option value="scroll_kits">Ir a Kits Recomendados</option>
+                                <option value="scroll_all">Ir al Catálogo</option>
+                                <option value="url">Abrir enlace externo (URL)</option>
+                              </select>
+                            </div>
+
+                            {bannerFormData.actionType === 'product' && (
+                              <div className="form-group" style={{ margin: 0 }}>
+                                <label className="form-label" style={{ fontWeight: 700 }}>Seleccionar Producto</label>
+                                <select className="form-input" value={bannerFormData.actionTarget} onChange={(e) => setBannerFormData({ ...bannerFormData, actionTarget: e.target.value })}>
+                                  <option value="">-- Elige un producto --</option>
+                                  {(products || []).map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+                                </select>
+                              </div>
+                            )}
+
+                            {bannerFormData.actionType === 'combo' && (
+                              <div className="form-group" style={{ margin: 0 }}>
+                                <label className="form-label" style={{ fontWeight: 700 }}>Seleccionar Combo / Kit</label>
+                                <select className="form-input" value={bannerFormData.actionTarget} onChange={(e) => setBannerFormData({ ...bannerFormData, actionTarget: e.target.value })}>
+                                  <option value="">-- Elige un kit --</option>
+                                  {(combos || []).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                                </select>
+                              </div>
+                            )}
+
+                            {bannerFormData.actionType === 'category' && (
+                              <div className="form-group" style={{ margin: 0 }}>
+                                <label className="form-label" style={{ fontWeight: 700 }}>Seleccionar Categoría</label>
+                                <select className="form-input" value={bannerFormData.actionTarget} onChange={(e) => setBannerFormData({ ...bannerFormData, actionTarget: e.target.value })}>
+                                  <option value="">-- Elige una categoría --</option>
+                                  {(categoriesList || []).map(cat => <option key={cat.id} value={cat.name}>{cat.name}</option>)}
+                                </select>
+                              </div>
+                            )}
+
+                            {bannerFormData.actionType === 'url' && (
+                              <div className="form-group" style={{ margin: 0 }}>
+                                <label className="form-label" style={{ fontWeight: 700 }}>Enlace destino (URL)</label>
+                                <input type="url" className="form-input" placeholder="https://..." value={bannerFormData.actionTarget} onChange={(e) => setBannerFormData({ ...bannerFormData, actionTarget: e.target.value })} />
+                              </div>
+                            )}
+                          </div>
+
+                          {/* Active Switch */}
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                            <input
+                              type="checkbox"
+                              id="banner-active-chk"
+                              checked={bannerFormData.active !== false}
+                              onChange={(e) => setBannerFormData({ ...bannerFormData, active: e.target.checked })}
+                              style={{ width: '19px', height: '19px', cursor: 'pointer' }}
+                            />
+                            <label htmlFor="banner-active-chk" style={{ fontWeight: 700, cursor: 'pointer', fontSize: '0.9rem' }}>
+                              Activo (Visible en la portada de la tienda)
+                            </label>
+                          </div>
+                        </div>
+
+                        <div style={{ display: 'flex', gap: '12px', marginTop: '1.5rem', justifyContent: 'flex-end' }}>
+                          <button
+                            type="button"
+                            onClick={() => setEditingBannerId(null)}
+                            className="btn-dash-exit"
+                            style={{ padding: '0.7rem 1.4rem', background: '#e2e8f0', color: '#334155' }}
+                          >
+                            Cancelar
+                          </button>
+                          <button
+                            type="submit"
+                            className="btn-dash-save"
+                            disabled={uploadingBannerSlot !== null}
+                            style={{ padding: '0.7rem 1.8rem', fontWeight: 800 }}
+                          >
+                            Guardar Banner
+                          </button>
+                        </div>
+                      </form>
+                    </div>
+                  )}
+
+                  {/* ORDERED LIST OF BANNERS */}
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <h4 style={{ margin: 0, fontSize: '1.08rem', fontWeight: 800, color: 'var(--text-dark)' }}>
+                        Orden de Reproducción ({sortedBanners.length} {sortedBanners.length === 1 ? 'banner' : 'banners'})
+                      </h4>
+                      <span style={{ fontSize: '0.8rem', color: '#64748b' }}>Usa ↑ y ↓ para cambiar el orden en que aparecen</span>
+                    </div>
+
+                    {sortedBanners.length === 0 ? (
+                      <div style={{ background: '#ffffff', border: '1.5px dashed #cbd5e1', borderRadius: '16px', padding: '2.5rem', textAlign: 'center', color: '#64748b' }}>
+                        No hay banners cargados todavía. Presiona <strong>"Subir Nuevo Banner"</strong> para agregar tu primera promoción del mes.
+                      </div>
+                    ) : (
+                      sortedBanners.map((b, idx) => (
+                        <div
+                          key={b.id}
+                          style={{
+                            background: '#ffffff',
+                            borderRadius: '16px',
+                            border: b.active ? '1px solid #e2e8f0' : '1.5px dashed #cbd5e1',
+                            padding: '1rem 1.25rem',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            gap: '1.25rem',
+                            flexWrap: 'wrap',
+                            opacity: b.active ? 1 : 0.65,
+                            boxShadow: '0 2px 10px rgba(15,23,42,0.04)'
+                          }}
+                        >
+                          {/* Order controls & Position Badge */}
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                              <button
+                                type="button"
+                                disabled={idx === 0}
+                                onClick={() => handleMoveBanner(idx, -1)}
+                                title="Subir orden"
+                                style={{
+                                  width: '30px', height: '28px', borderRadius: '8px', border: '1px solid #cbd5e1',
+                                  background: idx === 0 ? '#f1f5f9' : '#ffffff', color: idx === 0 ? '#94a3b8' : '#0f172a',
+                                  cursor: idx === 0 ? 'not-allowed' : 'pointer', fontWeight: 800
+                                }}
+                              >
+                                ↑
+                              </button>
+                              <button
+                                type="button"
+                                disabled={idx === sortedBanners.length - 1}
+                                onClick={() => handleMoveBanner(idx, 1)}
+                                title="Bajar orden"
+                                style={{
+                                  width: '30px', height: '28px', borderRadius: '8px', border: '1px solid #cbd5e1',
+                                  background: idx === sortedBanners.length - 1 ? '#f1f5f9' : '#ffffff', color: idx === sortedBanners.length - 1 ? '#94a3b8' : '#0f172a',
+                                  cursor: idx === sortedBanners.length - 1 ? 'not-allowed' : 'pointer', fontWeight: 800
+                                }}
+                              >
+                                ↓
+                              </button>
+                            </div>
+
+                            <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: 'var(--primary-green)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, fontSize: '0.95rem', flexShrink: 0 }}>
+                              #{idx + 1}
+                            </div>
+
+                            {/* Dual Previews: Desktop + Mobile */}
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '3px' }}>
+                                <div style={{ width: '130px', height: '54px', borderRadius: '8px', overflow: 'hidden', background: '#f1f5f9', border: '1px solid #e2e8f0' }}>
+                                  {b.desktopImg && <img src={resolveAssetUrl ? resolveAssetUrl(b.desktopImg) : b.desktopImg} alt="PC" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
+                                </div>
+                                <span style={{ fontSize: '0.68rem', color: '#64748b', fontWeight: 700 }}>PC</span>
+                              </div>
+                              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '3px' }}>
+                                <div style={{ width: '44px', height: '54px', borderRadius: '8px', overflow: 'hidden', background: '#f1f5f9', border: '1px solid #e2e8f0' }}>
+                                  {b.mobileImg && <img src={resolveAssetUrl ? resolveAssetUrl(b.mobileImg) : b.mobileImg} alt="Móvil" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
+                                </div>
+                                <span style={{ fontSize: '0.68rem', color: '#64748b', fontWeight: 700 }}>Celular</span>
+                              </div>
+                            </div>
+
+                            {/* Name & Status */}
+                            <div style={{ minWidth: '180px' }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
+                                <strong style={{ fontSize: '0.98rem', color: '#0f172a' }}>{b.name}</strong>
+                                <span style={{ fontSize: '0.7rem', fontWeight: 800, padding: '2px 8px', borderRadius: '12px', background: b.active ? '#dcfce7' : '#f1f5f9', color: b.active ? '#166534' : '#64748b' }}>
+                                  {b.active ? 'Activo' : 'Pausado'}
+                                </span>
+                              </div>
+                              <span style={{ fontSize: '0.78rem', color: '#64748b' }}>
+                                Clic: {b.actionType === 'none' ? 'Solo imagen' : b.actionType === 'product' ? 'Abre producto' : b.actionType === 'combo' ? 'Abre kit' : b.actionType === 'category' ? `Categoría: ${b.actionTarget}` : b.actionType === 'scroll_kits' ? 'Kits Recomendados' : b.actionType === 'url' ? 'Enlace externo' : 'Catálogo'}
+                              </span>
+                            </div>
+                          </div>
+
+                          {/* Row Actions */}
+                          <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setBannerFormData({ ...b });
+                                setEditingBannerId(b.id);
+                              }}
+                              style={{ padding: '7px 14px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#ffffff', color: '#0f172a', fontWeight: 700, fontSize: '0.82rem', cursor: 'pointer' }}
+                            >
+                              Editar
+                            </button>
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                const updated = sortedBanners.map((item, i) => item.id === b.id ? { ...item, active: !item.active, order: i } : { ...item, order: i });
+                                if (handleSavePromoBanners) await handleSavePromoBanners(updated);
+                              }}
+                              style={{ padding: '7px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#f8fafc', color: '#334155', fontWeight: 700, fontSize: '0.82rem', cursor: 'pointer' }}
+                            >
+                              {b.active ? 'Pausar' : 'Activar'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                if (!confirm(`¿Eliminar el banner "${b.name}"?`)) return;
+                                const updated = sortedBanners.filter(item => item.id !== b.id).map((item, i) => ({ ...item, order: i }));
+                                if (handleSavePromoBanners) await handleSavePromoBanners(updated);
+                              }}
+                              style={{ padding: '7px 12px', borderRadius: '8px', border: 'none', background: '#fee2e2', color: '#b91c1c', fontWeight: 700, fontSize: '0.82rem', cursor: 'pointer' }}
+                            >
+                              Eliminar
+                            </button>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+              );
+            })()}
+
 
           </div>
         </div>

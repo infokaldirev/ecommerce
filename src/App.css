@@ -6280,45 +6280,7 @@ footer {
     display: none !important;
   }
 
-  /* MOBILE SEARCH TOOLBAR */
-  .mobile-search-toolbar {
-    display: block !important;
-    padding: 0.5rem 0.75rem !important;
-    background: #ffffff !important;
-    border-bottom: 1px solid #f1f5f9 !important;
-  }
-  .mobile-search-inner {
-    position: relative !important;
-    display: flex !important;
-    align-items: center !important;
-    background: #f8fafc !important;
-    border: 1.5px solid #e2e8f0 !important;
-    border-radius: 12px !important;
-    padding: 0 0.85rem !important;
-    height: 44px !important;
-  }
-  .mobile-search-input {
-    width: 100% !important;
-    border: none !important;
-    background: transparent !important;
-    padding: 0 0 0 8px !important;
-    font-size: 0.92rem !important;
-    color: #0f172a !important;
-    outline: none !important;
-  }
-  .mobile-search-clear-btn {
-    border: none !important;
-    background: #e2e8f0 !important;
-    color: #64748b !important;
-    width: 22px !important;
-    height: 22px !important;
-    border-radius: 50% !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    font-size: 0.75rem !important;
-    cursor: pointer !important;
-  }
+  /* MOBILE SEARCH TOOLBAR — handled cleanly in unified responsive section at bottom */
 
   /* PROMO BANNER CAROUSEL MOBILE (3:4 / 4:5 SEMI-VERTICAL COMPACT) */
   .promo-banner-slider-section {
@@ -9564,4 +9526,2157 @@ header {
 /* Ensure no floating whatsapp button interferes with screens */
 .floating-whatsapp-advisor {
   display: none !important;
+}
+
+
+/* ==========================================================================
+   SAMSUNG BOLIVIA STYLE E-COMMERCE HERO BANNER (DESKTOP & MOBILE)
+   ========================================================================== */
+
+.samsung-hero-banner-section {
+  max-width: 1400px;
+  margin: 0.5rem auto 1.5rem auto;
+  padding: 0 0.85rem;
+  box-sizing: border-box;
+}
+
+.samsung-banner-stage {
+  position: relative;
+  border-radius: 22px;
+  overflow: hidden;
+  box-shadow: 0 16px 45px -8px rgba(0, 0, 0, 0.45);
+  color: #ffffff;
+  min-height: 440px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.5s ease;
+}
+
+.samsung-ambient-glow {
+  position: absolute;
+  top: -15%;
+  right: 15%;
+  width: 450px;
+  height: 450px;
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.18) 0%, transparent 68%);
+  pointer-events: none;
+  filter: blur(40px);
+  z-index: 1;
+}
+
+.samsung-nav-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1.5px solid rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 10;
+  transition: all 0.2s ease;
+}
+
+.samsung-nav-arrow:hover {
+  background: rgba(0, 0, 0, 0.75);
+  border-color: rgba(255, 255, 255, 0.45);
+  transform: translateY(-50%) scale(1.08);
+}
+
+.samsung-nav-arrow.arrow-left {
+  left: 20px;
+}
+
+.samsung-nav-arrow.arrow-right {
+  right: 20px;
+}
+
+.samsung-banner-grid {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 2.5rem;
+  width: 100%;
+  padding: 3rem 4.5rem 4rem 4.5rem;
+  position: relative;
+  z-index: 2;
+  align-items: center;
+}
+
+.samsung-banner-col-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  z-index: 2;
+}
+
+.samsung-badge-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.samsung-badge-pill {
+  font-size: 0.72rem;
+  font-weight: 850;
+  padding: 4px 12px;
+  border-radius: 20px;
+  color: #ffffff;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+
+.samsung-badge-verified {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #38bdf8;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.samsung-banner-headline {
+  font-size: 2.4rem;
+  font-weight: 950;
+  line-height: 1.15;
+  color: #ffffff;
+  margin: 0;
+  letter-spacing: -0.025em;
+  max-width: 600px;
+}
+
+.samsung-banner-subtext {
+  font-size: 0.95rem;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.9);
+  margin: 0;
+  max-width: 540px;
+}
+
+.samsung-stats-module {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  margin: 0.35rem 0;
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(6px);
+  padding: 0.65rem 1.25rem;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  width: fit-content;
+}
+
+.samsung-stat-item {
+  display: flex;
+  flex-direction: column;
+}
+
+.samsung-stat-num {
+  font-size: 1.7rem;
+  font-weight: 900;
+  color: #ffffff;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.samsung-stat-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.75);
+  margin-top: 2px;
+  text-transform: uppercase;
+}
+
+.samsung-stat-divider {
+  width: 1px;
+  height: 36px;
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.samsung-actions-row {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+  margin-top: 0.5rem;
+}
+
+.samsung-btn-primary {
+  background: var(--accent-gold, #c6922b);
+  color: #0f172a;
+  border: none;
+  border-radius: 24px;
+  padding: 0.75rem 1.65rem;
+  font-size: 0.92rem;
+  font-weight: 850;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: all 0.2s ease;
+  box-shadow: 0 4px 15px rgba(198, 146, 43, 0.4);
+}
+
+.samsung-btn-primary:hover {
+  background: #d4a341;
+  transform: translateY(-1px);
+}
+
+.samsung-link-secondary {
+  background: none;
+  border: none;
+  color: #ffffff;
+  font-weight: 750;
+  font-size: 0.9rem;
+  cursor: pointer;
+  display: inline-flex;
+  flex-direction: column;
+  padding: 4px 0;
+  transition: opacity 0.2s;
+}
+
+.samsung-link-secondary:hover {
+  opacity: 0.85;
+}
+
+.samsung-link-secondary .underline-deco {
+  height: 2px;
+  width: 100%;
+  background: #ffffff;
+  margin-top: 3px;
+  border-radius: 2px;
+}
+
+.samsung-perk-row {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.85);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 4px;
+}
+
+.samsung-banner-col-visual {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 340px;
+  cursor: pointer;
+}
+
+.samsung-product-stage {
+  position: relative;
+  max-width: 320px;
+  max-height: 320px;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45);
+  border: 1.5px solid rgba(255, 255, 255, 0.2);
+  background: rgba(0, 0, 0, 0.25);
+  transition: transform 0.35s ease;
+}
+
+.samsung-banner-col-visual:hover .samsung-product-stage {
+  transform: scale(1.04);
+}
+
+.samsung-product-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.samsung-floating-tag {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  background: #ef4444;
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 850;
+  padding: 4px 10px;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(239, 68, 68, 0.35);
+  text-transform: uppercase;
+  z-index: 3;
+}
+
+.samsung-watermark-text {
+  position: absolute;
+  bottom: -10px;
+  left: 4.5rem;
+  font-size: 5rem;
+  font-weight: 950;
+  color: transparent;
+  -webkit-text-stroke: 1.5px rgba(255, 255, 255, 0.15);
+  pointer-events: none;
+  z-index: 1;
+  text-transform: uppercase;
+  letter-spacing: -0.04em;
+  user-select: none;
+  line-height: 1;
+}
+
+.samsung-bottom-controls-pill {
+  position: absolute;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 24px;
+  padding: 6px 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  z-index: 10;
+}
+
+.samsung-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.4);
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  transition: all 0.25s ease;
+}
+
+.samsung-dot.active {
+  width: 22px;
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+.samsung-play-pause-btn {
+  background: none;
+  border: none;
+  color: #ffffff;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 0 2px 6px;
+  margin-left: 2px;
+  border-left: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+/* Responsive Mobile Layout (Exact to Image 1) */
+@media (max-width: 900px) {
+  .samsung-hero-banner-section {
+    padding: 0 0.5rem;
+    margin: 0.5rem auto 1rem auto;
+  }
+
+  .samsung-nav-arrow {
+    display: none !important;
+  }
+
+  .samsung-banner-stage {
+    min-height: 520px;
+    border-radius: 18px;
+  }
+
+  .samsung-banner-grid {
+    display: flex;
+    flex-direction: column;
+    padding: 1.5rem 1.25rem 3.8rem 1.25rem;
+    gap: 1.15rem;
+    text-align: center;
+    align-items: center;
+  }
+
+  .samsung-badge-row {
+    justify-content: center;
+  }
+
+  .samsung-banner-headline {
+    font-size: 1.45rem;
+    line-height: 1.22;
+  }
+
+  .samsung-banner-subtext {
+    font-size: 0.82rem;
+    line-height: 1.38;
+  }
+
+  .samsung-stats-module {
+    margin: 0.2rem auto;
+    padding: 0.5rem 1rem;
+    gap: 1.2rem;
+  }
+
+  .samsung-stat-num {
+    font-size: 1.35rem;
+  }
+
+  .samsung-stat-label {
+    font-size: 0.68rem;
+  }
+
+  .samsung-actions-row {
+    justify-content: center;
+    width: 100%;
+    gap: 1rem;
+  }
+
+  .samsung-btn-primary {
+    width: 100%;
+    justify-content: center;
+    padding: 0.75rem 1rem;
+  }
+
+  .samsung-perk-row {
+    justify-content: center;
+    font-size: 0.75rem;
+  }
+
+  .samsung-banner-col-visual {
+    height: 220px;
+    width: 100%;
+    margin: 0.2rem 0;
+  }
+
+  .samsung-product-stage {
+    max-width: 250px;
+    max-height: 220px;
+  }
+
+  .samsung-watermark-text {
+    font-size: 3rem;
+    left: 1rem;
+    bottom: 12px;
+    opacity: 0.22;
+  }
+
+  .samsung-bottom-controls-pill {
+    bottom: 12px;
+  }
+}
+
+
+/* ==========================================================================
+   1. PURE RESPONSIVE IMAGE HERO CAROUSEL (NO TEXT/BUTTON OVERLAYS)
+   ========================================================================== */
+.hero-media-carousel-section {
+  width: 100%;
+  max-width: 1360px;
+  margin: 0.5rem auto 1.25rem auto;
+  padding: 0 0.75rem;
+  box-sizing: border-box;
+}
+
+.hero-media-carousel-frame {
+  position: relative;
+  width: 100%;
+  border-radius: 20px;
+  overflow: hidden;
+  background: #0f172a;
+  box-shadow: 0 14px 36px -10px rgba(15, 23, 42, 0.22);
+}
+
+.hero-media-slide-clickable {
+  position: relative;
+  width: 100%;
+}
+
+.hero-media-slide-clickable.is-clickable {
+  cursor: pointer;
+}
+
+.hero-media-slide {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 0.45s ease;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.hero-media-slide.active {
+  position: relative;
+  height: auto;
+  opacity: 1;
+  pointer-events: auto;
+  z-index: 2;
+}
+
+.hero-media-picture {
+  display: block;
+  width: 100%;
+}
+
+.hero-media-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 540px;
+  object-fit: cover;
+  object-position: center;
+  user-select: none;
+}
+
+.hero-media-slide:not(.active) .hero-media-picture,
+.hero-media-slide:not(.active) .hero-media-img {
+  height: 100%;
+}
+
+/* Minimal Desktop Arrows */
+.hero-media-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.42);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 5;
+  opacity: 0.78;
+  transition: all 0.2s ease;
+}
+
+.hero-media-arrow:hover {
+  opacity: 1;
+  background: rgba(15, 23, 42, 0.78);
+  transform: translateY(-50%) scale(1.06);
+}
+
+.hero-media-arrow.arrow-left {
+  left: 16px;
+}
+
+.hero-media-arrow.arrow-right {
+  right: 16px;
+}
+
+/* Minimal Samsung-style bottom indicator pill [ • • • ⏸ ] */
+.hero-media-controls-pill {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 9999px;
+  padding: 6px 13px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  z-index: 5;
+}
+
+.hero-media-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.45);
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.hero-media-dot.active {
+  width: 22px;
+  background: #ffffff;
+}
+
+.hero-media-play-btn {
+  background: none;
+  border: none;
+  border-left: 1px solid rgba(255, 255, 255, 0.3);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1px 0 1px 7px;
+  margin-left: 2px;
+  cursor: pointer;
+}
+
+/* Mobile Portrait Banner (Natural Zero-Crop for 3:4, 4:5 or 9:16) */
+@media (max-width: 768px) {
+  .hero-media-carousel-section {
+    padding: 0 0.65rem;
+    margin: 0.35rem auto 0.9rem auto;
+  }
+
+  .hero-media-carousel-frame {
+    border-radius: 16px;
+  }
+
+  .hero-media-img {
+    max-height: 78vh;
+  }
+
+  .hero-media-arrow {
+    display: none !important;
+  }
+
+  .hero-media-controls-pill {
+    bottom: 10px;
+    padding: 5px 11px;
+  }
+}
+
+/* ==========================================================================
+   2. SLEEK INTEGRATED MOBILE & TABLET SEARCH BAR (< 1024px)
+   ========================================================================== */
+.mobile-search-toolbar {
+  display: block;
+  padding: 0.55rem 0.75rem 0.6rem 0.75rem;
+  background: transparent;
+}
+
+.mobile-search-inner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  background: #ffffff;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 9999px;
+  padding: 0 0.85rem 0 0.95rem;
+  height: 42px;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.mobile-search-inner:focus-within {
+  border-color: var(--primary-green, #0e3e2f);
+  box-shadow: 0 0 0 3px rgba(14, 62, 47, 0.12), 0 4px 12px rgba(15, 23, 42, 0.07);
+}
+
+.mobile-search-icon {
+  color: #64748b;
+  flex-shrink: 0;
+  pointer-events: none;
+  transition: color 0.2s ease;
+}
+
+.mobile-search-inner:focus-within .mobile-search-icon {
+  color: var(--primary-green, #0e3e2f);
+}
+
+.mobile-search-input {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 0 0.5rem 0 0.55rem;
+  font-size: 0.92rem;
+  font-weight: 500;
+  color: #0f172a;
+  outline: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.mobile-search-input::placeholder {
+  color: #94a3b8;
+  font-weight: 400;
+}
+
+.mobile-search-input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.mobile-search-clear-btn {
+  flex-shrink: 0;
+  border: none;
+  background: #e2e8f0;
+  color: #475569;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.mobile-search-clear-btn:hover {
+  background: #cbd5e1;
+  color: #0f172a;
+}
+
+@media (min-width: 1024px) {
+  .mobile-search-toolbar {
+    display: none !important;
+  }
+}
+
+/* ==========================================================================
+   3. HIGH-CONVERSION IRRESISTIBLE PRODUCT CARD POLISH
+   ========================================================================== */
+.enterprise-product-card {
+  background: #ffffff;
+  border: 1px solid #eef2f6;
+  border-radius: 18px;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.045);
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+.enterprise-product-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(5, 150, 105, 0.28);
+  box-shadow: 0 14px 32px -8px rgba(14, 62, 47, 0.14);
+}
+
+.enterprise-product-card .card-media-wrapper {
+  background: linear-gradient(180deg, #f8faf9 0%, #f1f5f3 100%);
+  border-bottom: none;
+  padding: 0.75rem;
+}
+
+.enterprise-product-card .card-discount-tag {
+  background: #e11d48;
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 850;
+  padding: 4px 9px;
+  border-radius: 9999px;
+  box-shadow: 0 3px 10px rgba(225, 29, 72, 0.3);
+  letter-spacing: 0.01em;
+}
+
+.enterprise-product-card .card-body-content {
+  padding: 0.9rem 1rem 1rem 1rem;
+  gap: 2px;
+}
+
+.enterprise-product-card .card-category-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #64748b;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  margin-bottom: 2px;
+}
+
+.enterprise-product-card .card-product-title {
+  font-size: 0.96rem;
+  font-weight: 750;
+  color: #0f172a;
+  line-height: 1.3;
+  margin: 0 0 8px 0;
+  min-height: 2.55em;
+}
+
+.card-price-block {
+  margin-top: auto;
+  margin-bottom: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.enterprise-product-card .card-price-row {
+  margin: 0;
+  gap: 7px;
+}
+
+.enterprise-product-card .card-price-main-wrap .card-amount {
+  font-size: 1.35rem;
+  font-weight: 900;
+  color: #064e3b;
+}
+
+.enterprise-product-card .card-price-main-wrap .card-currency {
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: #064e3b;
+}
+
+.card-savings-pill {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  background: #ecfdf5;
+  color: #047857;
+  font-size: 0.72rem;
+  font-weight: 750;
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+
+/* Tactile, inviting Add-to-Cart Button */
+.enterprise-product-card .btn-card-add-primary {
+  width: 100%;
+  background: linear-gradient(135deg, #059669 0%, #047857 100%);
+  color: #ffffff;
+  border: none;
+  border-radius: 12px;
+  padding: 0.72rem 0.9rem;
+  font-size: 0.88rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(5, 150, 105, 0.28);
+  transition: transform 0.18s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.enterprise-product-card .btn-card-add-primary:hover {
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  transform: translateY(-1.5px);
+  box-shadow: 0 7px 18px rgba(5, 150, 105, 0.38);
+}
+
+.enterprise-product-card .btn-card-add-primary:active {
+  transform: scale(0.96);
+}
+
+.enterprise-product-card .btn-card-add-primary.is-added {
+  background: linear-gradient(135deg, #065f46 0%, #064e3b 100%);
+  box-shadow: 0 4px 14px rgba(6, 78, 59, 0.32);
+}
+
+@media (max-width: 640px) {
+  .enterprise-product-card {
+    border-radius: 15px;
+  }
+
+  .enterprise-product-card .card-media-wrapper {
+    padding: 0.45rem;
+  }
+
+  .enterprise-product-card .card-body-content {
+    padding: 0.65rem 0.65rem 0.75rem 0.65rem;
+  }
+
+  .enterprise-product-card .card-product-title {
+    font-size: 0.86rem;
+    min-height: 2.35em;
+    margin-bottom: 6px;
+  }
+
+  .enterprise-product-card .card-price-main-wrap .card-amount {
+    font-size: 1.18rem;
+  }
+
+  .card-savings-pill {
+    font-size: 0.65rem;
+    padding: 1.5px 6px;
+  }
+
+  .enterprise-product-card .btn-card-add-primary {
+    padding: 0.58rem 0.5rem;
+    font-size: 0.82rem;
+    border-radius: 10px;
+  }
+
+  .enterprise-product-card .btn-card-add-primary .btn-text-desktop {
+    display: none;
+  }
+
+  .enterprise-product-card .btn-card-add-primary .btn-text-mobile {
+    display: inline;
+  }
+}
+
+
+/* ==========================================================================
+   4. REDESIGNED "SOBRE NOSOTROS" PAGE (DESKTOP & MOBILE — ZERO LEGACY CONFLICT)
+   ========================================================================== */
+main.klr-about-page {
+  width: 100% !important;
+  max-width: 1120px !important;
+  margin: 0 auto !important;
+  padding: 1.5rem 1.25rem 4.5rem 1.25rem !important;
+  box-sizing: border-box !important;
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+}
+
+.klr-about-hero {
+  background: linear-gradient(135deg, #092e23 0%, #0f4636 55%, #165e49 100%);
+  border-radius: 24px;
+  padding: 2.75rem 3rem;
+  color: #ffffff;
+  display: grid;
+  grid-template-columns: 1.25fr 0.95fr;
+  gap: 2.5rem;
+  align-items: center;
+  box-shadow: 0 18px 42px -12px rgba(9, 46, 35, 0.32);
+}
+
+.klr-about-hero-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  text-align: left;
+}
+
+.klr-about-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  width: fit-content;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #e2f7ef;
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 5px 13px;
+  border-radius: 9999px;
+}
+
+.klr-about-hero-title {
+  margin: 0;
+  font-size: 2.25rem;
+  font-weight: 900;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  color: #ffffff;
+}
+
+.klr-about-hero-lead {
+  margin: 0;
+  font-size: 0.98rem;
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.88);
+  max-width: 540px;
+}
+
+.klr-about-hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 0.4rem;
+}
+
+.klr-about-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: var(--accent-gold, #c6922b);
+  color: #0f172a;
+  border: none;
+  border-radius: 12px;
+  padding: 0.75rem 1.4rem;
+  font-size: 0.92rem;
+  font-weight: 850;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(198, 146, 43, 0.35);
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+
+.klr-about-btn-primary:hover {
+  background: #d8a33a;
+  transform: translateY(-1px);
+}
+
+.klr-about-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 12px;
+  padding: 0.72rem 1.3rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.klr-about-btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.klr-about-hero-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.9rem;
+}
+
+.klr-about-metric-tile {
+  background: rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(8px);
+  border-radius: 16px;
+  padding: 1.15rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+}
+
+.klr-about-metric-num {
+  font-size: 1.6rem;
+  font-weight: 900;
+  color: #ffffff;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.klr-about-metric-lbl {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+/* Segmented Tabs */
+.klr-about-tabs-wrap {
+  display: flex;
+  justify-content: center;
+}
+
+.klr-about-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #f1f5f9;
+  padding: 6px;
+  border-radius: 16px;
+  border: 1px solid #e2e8f0;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.klr-about-tab {
+  border: none;
+  background: transparent;
+  color: #475569;
+  font-size: 0.9rem;
+  font-weight: 750;
+  padding: 0.65rem 1.35rem;
+  border-radius: 11px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s ease;
+}
+
+.klr-about-tab:hover {
+  color: #0f172a;
+}
+
+.klr-about-tab.active {
+  background: #ffffff;
+  color: var(--primary-green, #0e3e2f);
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.08);
+}
+
+/* Content Panel */
+.klr-about-panel {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 22px;
+  padding: 2.25rem;
+  box-shadow: 0 6px 26px rgba(15, 23, 42, 0.04);
+}
+
+.klr-about-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+.klr-about-two-col {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1.5rem;
+  align-items: stretch;
+}
+
+.klr-about-feature-card {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 18px;
+  padding: 1.65rem;
+  text-align: left;
+  position: relative;
+  overflow: hidden;
+}
+
+.klr-about-feature-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+}
+
+.klr-about-feature-card.accent-green::before {
+  background: var(--primary-green, #0e3e2f);
+}
+
+.klr-about-feature-card.accent-gold::before {
+  background: var(--accent-gold, #c6922b);
+}
+
+.klr-about-card-kicker {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #64748b;
+  margin-bottom: 6px;
+}
+
+.klr-about-feature-card h3 {
+  margin: 0 0 10px 0;
+  font-size: 1.25rem;
+  font-weight: 850;
+  color: #0f172a;
+}
+
+.klr-about-feature-card p {
+  margin: 0;
+  font-size: 0.94rem;
+  line-height: 1.6;
+  color: #475569;
+}
+
+.klr-about-subheading {
+  margin: 0 0 1.25rem 0;
+  font-size: 1.3rem;
+  font-weight: 850;
+  color: #0f172a;
+  text-align: left;
+}
+
+.klr-about-values-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.25rem;
+}
+
+.klr-about-value-item {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 1.35rem;
+  text-align: left;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.klr-about-value-item:hover {
+  border-color: #cbd5e1;
+  transform: translateY(-2px);
+}
+
+.klr-about-icon-circle {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: #ecfdf5;
+  color: var(--primary-green, #0e3e2f);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 12px;
+}
+
+.klr-about-icon-circle.large {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+}
+
+.klr-about-value-item h4 {
+  margin: 0 0 6px 0;
+  font-size: 1rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.klr-about-value-item p {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: #64748b;
+}
+
+/* Ecology Tab */
+.klr-about-eco-info {
+  text-align: left;
+}
+
+.klr-about-pill-green {
+  display: inline-block;
+  background: #ecfdf5;
+  color: #047857;
+  font-size: 0.74rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 4px 12px;
+  border-radius: 9999px;
+  margin-bottom: 10px;
+}
+
+.klr-about-eco-info h3 {
+  margin: 0 0 10px 0;
+  font-size: 1.35rem;
+  font-weight: 850;
+  color: #0f172a;
+}
+
+.klr-about-eco-info p {
+  margin: 0 0 14px 0;
+  font-size: 0.94rem;
+  line-height: 1.6;
+  color: #475569;
+}
+
+.klr-about-checklist {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.klr-about-checklist li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 0.92rem;
+  color: #334155;
+  line-height: 1.45;
+}
+
+.klr-about-checklist li span {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #dcfce7;
+  color: #15803d;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  font-weight: 900;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.klr-about-logistics-box {
+  background: linear-gradient(145deg, #f8fafc 0%, #f0fdf4 100%);
+  border: 1.5px solid #d1fae5;
+  border-radius: 18px;
+  padding: 1.85rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  text-align: left;
+}
+
+.klr-about-logistics-box h4 {
+  margin: 0 0 8px 0;
+  font-size: 1.12rem;
+  font-weight: 850;
+  color: #064e3b;
+}
+
+.klr-about-logistics-box p {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.6;
+  color: #334155;
+}
+
+.klr-about-compare {
+  border-radius: 16px;
+  padding: 1.35rem 1.5rem;
+  text-align: left;
+}
+
+.klr-about-compare.bad {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+}
+
+.klr-about-compare.bad h4 {
+  color: #b91c1c;
+}
+
+.klr-about-compare.good {
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+}
+
+.klr-about-compare.good h4 {
+  color: #15803d;
+}
+
+.klr-about-compare h4 {
+  margin: 0 0 6px 0;
+  font-size: 1rem;
+  font-weight: 850;
+}
+
+.klr-about-compare p {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: #475569;
+}
+
+/* Legal Tab */
+.klr-about-legal-lead {
+  text-align: left;
+  border-bottom: 1px solid #e2e8f0;
+  padding-bottom: 1.25rem;
+}
+
+.klr-about-legal-lead h3 {
+  margin: 0 0 8px 0;
+  font-size: 1.2rem;
+  font-weight: 850;
+  color: #0f172a;
+}
+
+.klr-about-legal-lead p {
+  margin: 0;
+  font-size: 0.94rem;
+  line-height: 1.6;
+  color: #475569;
+}
+
+.klr-about-legal-card {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 1.35rem;
+  text-align: left;
+}
+
+.klr-about-legal-card h4 {
+  margin: 0 0 6px 0;
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--primary-green, #0e3e2f);
+}
+
+.klr-about-legal-card p {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: #475569;
+}
+
+.klr-about-legal-notice {
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: 14px;
+  padding: 1rem 1.25rem;
+  color: #92400e;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  text-align: left;
+}
+
+/* Nosotros Mobile Responsive */
+@media (max-width: 860px) {
+  main.klr-about-page {
+    padding: 0.85rem 0.75rem 5.5rem 0.75rem !important;
+    gap: 1.15rem;
+  }
+
+  .klr-about-hero {
+    grid-template-columns: 1fr;
+    padding: 1.5rem 1.25rem;
+    gap: 1.4rem;
+    border-radius: 18px;
+  }
+
+  .klr-about-hero-title {
+    font-size: 1.5rem;
+  }
+
+  .klr-about-hero-lead {
+    font-size: 0.88rem;
+  }
+
+  .klr-about-hero-actions {
+    width: 100%;
+  }
+
+  .klr-about-btn-primary,
+  .klr-about-btn-ghost {
+    flex: 1;
+    justify-content: center;
+    padding: 0.7rem 0.9rem;
+    font-size: 0.86rem;
+  }
+
+  .klr-about-metric-tile {
+    padding: 0.9rem 0.85rem;
+  }
+
+  .klr-about-metric-num {
+    font-size: 1.3rem;
+  }
+
+  .klr-about-tabs-wrap {
+    justify-content: stretch;
+  }
+
+  .klr-about-tabs {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .klr-about-tab {
+    flex: 1;
+    padding: 0.6rem 0.75rem;
+    font-size: 0.8rem;
+    text-align: center;
+  }
+
+  .klr-about-panel {
+    padding: 1.25rem 1rem;
+    border-radius: 18px;
+  }
+
+  .klr-about-two-col,
+  .klr-about-values-grid {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+}
+
+/* ==========================================================================
+   5. REDESIGNED "MI CUENTA / PERFIL" HUB (DESKTOP 2-COL & CLEAN MOBILE STACK)
+   ========================================================================== */
+main.klr-account-page {
+  width: 100% !important;
+  max-width: 1040px !important;
+  margin: 0 auto !important;
+  padding: 1.75rem 1.25rem 4.5rem 1.25rem !important;
+  box-sizing: border-box !important;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.klr-account-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.klr-account-title {
+  margin: 0;
+  font-size: 1.85rem;
+  font-weight: 900;
+  color: #0f172a;
+  letter-spacing: -0.025em;
+}
+
+.klr-account-subtitle {
+  margin: 4px 0 0 0;
+  font-size: 0.92rem;
+  color: #64748b;
+}
+
+.klr-account-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #ffffff;
+  color: #0f172a;
+  border: 1px solid #cbd5e1;
+  border-radius: 9999px;
+  padding: 0.55rem 1.15rem;
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.klr-account-back-btn:hover {
+  border-color: var(--primary-green, #0e3e2f);
+  color: var(--primary-green, #0e3e2f);
+  background: #f8fafc;
+}
+
+/* 2-Column Desktop Grid */
+.klr-account-grid {
+  display: grid;
+  grid-template-columns: 310px 1fr;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+/* Left Identity Card */
+.klr-account-identity-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 22px;
+  overflow: hidden;
+  box-shadow: 0 6px 24px rgba(15, 23, 42, 0.045);
+}
+
+.klr-account-identity-banner {
+  height: 76px;
+  background: linear-gradient(135deg, #0b3327 0%, #155c47 100%);
+}
+
+.klr-account-identity-body {
+  padding: 0 1.5rem 1.65rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.klr-account-avatar-wrap {
+  width: 82px;
+  height: 82px;
+  margin-top: -42px;
+  border-radius: 50%;
+  background: #ffffff;
+  padding: 4px;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.14);
+  margin-bottom: 10px;
+}
+
+.klr-account-avatar-img,
+.klr-account-avatar-fallback {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.klr-account-avatar-fallback {
+  background: linear-gradient(135deg, #0e3e2f 0%, #059669 100%);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.9rem;
+  font-weight: 850;
+}
+
+.klr-account-role-pill {
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 3px 11px;
+  border-radius: 9999px;
+  margin-bottom: 8px;
+}
+
+.klr-account-role-pill.verified {
+  background: #ecfdf5;
+  color: #047857;
+}
+
+.klr-account-role-pill.guest {
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.klr-account-name {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 850;
+  color: #0f172a;
+}
+
+.klr-account-email {
+  margin: 4px 0 1.25rem 0;
+  font-size: 0.84rem;
+  color: #64748b;
+  word-break: break-word;
+}
+
+.klr-account-login-cta {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: linear-gradient(135deg, #059669 0%, #047857 100%);
+  color: #ffffff;
+  border: none;
+  border-radius: 12px;
+  padding: 0.75rem 1rem;
+  font-size: 0.88rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(5, 150, 105, 0.28);
+  transition: transform 0.18s ease, box-shadow 0.2s ease;
+}
+
+.klr-account-login-cta:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(5, 150, 105, 0.36);
+}
+
+.klr-account-logout-btn {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: #fff5f5;
+  color: #dc2626;
+  border: 1px solid #fecaca;
+  border-radius: 12px;
+  padding: 0.68rem 1rem;
+  font-size: 0.86rem;
+  font-weight: 750;
+  cursor: pointer;
+  transition: background 0.18s ease;
+}
+
+.klr-account-logout-btn:hover {
+  background: #fee2e2;
+}
+
+/* Right Main Column */
+.klr-account-main-col {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.klr-account-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 20px;
+  padding: 1.5rem;
+  box-shadow: 0 6px 24px rgba(15, 23, 42, 0.04);
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+}
+
+.klr-account-card.compact {
+  padding: 1.15rem 1.4rem;
+  gap: 0.85rem;
+}
+
+.klr-account-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.klr-account-card-head h3 {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 850;
+  color: #0f172a;
+}
+
+.klr-account-card-head span {
+  font-size: 0.82rem;
+  color: #64748b;
+}
+
+.klr-account-link-btn {
+  background: none;
+  border: none;
+  color: var(--primary-green, #0e3e2f);
+  font-size: 0.85rem;
+  font-weight: 800;
+  cursor: pointer;
+  padding: 4px 0;
+  white-space: nowrap;
+}
+
+.klr-account-link-btn:hover {
+  text-decoration: underline;
+}
+
+.klr-account-stats-row {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.9rem;
+}
+
+.klr-account-stat-box {
+  border-radius: 14px;
+  padding: 1.1rem 1.2rem;
+  border: 1px solid transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  cursor: pointer;
+  transition: transform 0.18s ease, box-shadow 0.2s ease;
+}
+
+.klr-account-stat-box:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.06);
+}
+
+.klr-account-stat-box.green {
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+}
+
+.klr-account-stat-box.green .num {
+  color: #047857;
+}
+
+.klr-account-stat-box.amber {
+  background: #fffbeb;
+  border-color: #fde68a;
+}
+
+.klr-account-stat-box.amber .num {
+  color: #b45309;
+}
+
+.klr-account-stat-box .num {
+  font-size: 1.85rem;
+  font-weight: 900;
+  line-height: 1.1;
+}
+
+.klr-account-stat-box .lbl {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #475569;
+}
+
+.klr-account-order-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding-top: 0.9rem;
+  border-top: 1px solid #f1f5f9;
+}
+
+.klr-account-latest-txt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.86rem;
+  color: #475569;
+}
+
+.klr-account-latest-txt .status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #10b981;
+  flex-shrink: 0;
+}
+
+.klr-account-track-btn {
+  background: var(--primary-green, #0e3e2f);
+  color: #ffffff;
+  border: none;
+  border-radius: 10px;
+  padding: 0.62rem 1.2rem;
+  font-size: 0.86rem;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.18s ease;
+}
+
+.klr-account-track-btn:hover {
+  background: #063024;
+}
+
+/* 2-Column Shortcut Cards */
+.klr-account-shortcuts-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1rem;
+}
+
+.klr-account-shortcut-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 18px;
+  padding: 1.15rem 1.25rem;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.035);
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.klr-account-shortcut-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--primary-green, #0e3e2f);
+  box-shadow: 0 10px 24px rgba(14, 62, 47, 0.09);
+}
+
+.klr-shortcut-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.klr-shortcut-icon.gold {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.klr-shortcut-icon.green {
+  background: #ecfdf5;
+  color: #047857;
+}
+
+.klr-shortcut-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.klr-shortcut-copy strong {
+  display: block;
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: #0f172a;
+  margin-bottom: 2px;
+}
+
+.klr-shortcut-copy span {
+  display: block;
+  font-size: 0.78rem;
+  color: #64748b;
+  line-height: 1.35;
+}
+
+.klr-shortcut-arrow {
+  color: #94a3b8;
+  flex-shrink: 0;
+}
+
+/* Preferences Card */
+.klr-account-pref-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.klr-account-pref-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--primary-green, #0e3e2f);
+  text-align: left;
+}
+
+.klr-account-pref-left strong {
+  display: block;
+  font-size: 0.92rem;
+  font-weight: 750;
+  color: #0f172a;
+}
+
+.klr-account-pref-left span {
+  display: block;
+  font-size: 0.78rem;
+  color: #64748b;
+}
+
+.klr-account-pref-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.klr-pref-state {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #64748b;
+}
+
+.klr-pref-state.on {
+  color: #047857;
+}
+
+.klr-account-pref-divider {
+  height: 1px;
+  background: #f1f5f9;
+}
+
+.klr-account-support-link {
+  color: #047857;
+  font-size: 0.86rem;
+  font-weight: 800;
+  text-decoration: none;
+  white-space: nowrap;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: #ecfdf5;
+  transition: background 0.18s ease;
+}
+
+.klr-account-support-link:hover {
+  background: #d1fae5;
+}
+
+/* Centered Login Subview */
+.klr-account-login-card {
+  width: 100%;
+  max-width: 460px;
+  margin: 0.5rem auto;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 22px;
+  padding: 2rem;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.klr-account-login-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+}
+
+.klr-account-icon-back {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #0f172a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.klr-account-login-top h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 850;
+  color: #0f172a;
+}
+
+.klr-account-login-top p {
+  margin: 2px 0 0 0;
+  font-size: 0.82rem;
+  color: #64748b;
+}
+
+.klr-account-error {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #dc2626;
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 0.84rem;
+}
+
+.klr-account-google-btn {
+  width: 100%;
+  padding: 0.8rem 1rem;
+  border-radius: 12px;
+  border: 1.5px solid #e2e8f0;
+  background: #ffffff;
+  color: #0f172a;
+  font-weight: 750;
+  font-size: 0.92rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+.klr-account-google-btn:hover {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+}
+
+.klr-account-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #94a3b8;
+  font-size: 0.8rem;
+}
+
+.klr-account-divider::before,
+.klr-account-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: #e2e8f0;
+}
+
+.klr-account-login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.klr-account-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
+}
+
+.klr-account-field label {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #334155;
+}
+
+.klr-account-field input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.72rem 0.95rem;
+  border-radius: 12px;
+  border: 1.5px solid #cbd5e1;
+  font-size: 0.94rem;
+  color: #0f172a;
+  outline: none;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.klr-account-field input:focus {
+  border-color: var(--primary-green, #0e3e2f);
+  box-shadow: 0 0 0 3px rgba(14, 62, 47, 0.12);
+}
+
+.klr-account-submit-btn {
+  width: 100%;
+  padding: 0.82rem 1rem;
+  border-radius: 12px;
+  border: none;
+  background: linear-gradient(135deg, #059669 0%, #047857 100%);
+  color: #ffffff;
+  font-size: 0.94rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(5, 150, 105, 0.28);
+}
+
+/* Account Mobile Responsive */
+@media (max-width: 820px) {
+  main.klr-account-page {
+    padding: 0.9rem 0.75rem 5.5rem 0.75rem !important;
+    gap: 1rem;
+  }
+
+  .klr-account-title {
+    font-size: 1.45rem;
+  }
+
+  .klr-account-subtitle {
+    font-size: 0.82rem;
+  }
+
+  .klr-account-back-btn {
+    padding: 0.45rem 0.9rem;
+    font-size: 0.8rem;
+  }
+
+  .klr-account-grid {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+
+  .klr-account-identity-banner {
+    height: 58px;
+  }
+
+  .klr-account-avatar-wrap {
+    width: 72px;
+    height: 72px;
+    margin-top: -36px;
+  }
+
+  .klr-account-identity-body {
+    padding: 0 1.15rem 1.25rem 1.15rem;
+  }
+
+  .klr-account-card {
+    padding: 1.15rem;
+    border-radius: 16px;
+  }
+
+  .klr-account-shortcuts-grid {
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+  }
+
+  .klr-account-order-footer {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .klr-account-track-btn {
+    width: 100%;
+    text-align: center;
+  }
+
+  .klr-pref-state {
+    display: none;
+  }
+
+  .klr-account-login-card {
+    padding: 1.35rem 1.15rem;
+  }
 }

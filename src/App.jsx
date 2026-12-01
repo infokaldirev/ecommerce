@@ -390,6 +390,29 @@ const resolveSocialImageUrl = (url, fallbackIdx = 1) => {
   return clean;
 };
 
+const DEFAULT_PROMO_BANNERS = [
+  {
+    id: 1,
+    name: 'CordyCafé Tiens — Activa tu Energía',
+    desktopImg: 'products/kit_energia_diaria.jpg',
+    mobileImg: 'products/cordycafe-banner-energia.jpg',
+    actionType: 'search',
+    actionTarget: 'Cordy',
+    active: true,
+    order: 0
+  },
+  {
+    id: 2,
+    name: 'Kits de Bienestar y Salud Ósea',
+    desktopImg: 'products/kit_bienestar_huesos.jpg',
+    mobileImg: 'products/kit_bienestar_huesos.jpg',
+    actionType: 'scroll_kits',
+    actionTarget: '',
+    active: true,
+    order: 1
+  }
+];
+
 const DEFAULT_SOCIAL_POSTS = [
   {
     id: 1,
@@ -511,6 +534,16 @@ function App() {
     auto_sync: false,
     last_sync: "",
     token_updated_at: ""
+  });
+  
+  // Promo Banners state (Samsung Style & Admin manageable)
+  const [promoBanners, setPromoBanners] = useState(() => {
+    try {
+      const saved = localStorage.getItem('kaldirev_promo_banners');
+      return saved ? JSON.parse(saved) : DEFAULT_PROMO_BANNERS;
+    } catch (e) {
+      return DEFAULT_PROMO_BANNERS;
+    }
   });
   
   // App configurations
@@ -946,15 +979,21 @@ function App() {
     return img ? img.url : '';
   };
 
-  // Helper to resolve local and remote asset URLs (Added by Antigravity)
-  const resolveAssetUrl = (url) => {
+  // Helper to resolve local and remote asset URLs (supports HD width/quality for hero banners)
+  const resolveAssetUrl = (url, options = {}) => {
     if (!url) return '';
-    
-    // Optimize Cloudinary URLs dynamically (width 600px, modern format auto, auto compression)
-    if (url.includes('res.cloudinary.com') && url.includes('/upload/')) {
-      return url.replace('/upload/', '/upload/w_600,f_auto,q_auto/');
+    const { width = 600, quality = 'auto' } = options;
+
+    // Optimize Cloudinary image URLs dynamically without breaking videos or downscaling HD banners
+    if (url.includes('res.cloudinary.com') && url.includes('/image/upload/')) {
+      const afterUpload = url.split('/image/upload/')[1] || '';
+      // Avoid duplicating transformations if URL already has transforms
+      if (!/^(w_|f_|q_|c_|dpr_)/.test(afterUpload)) {
+        return url.replace('/image/upload/', `/image/upload/w_${width},c_limit,f_auto,q_${quality}/`);
+      }
+      return url;
     }
-    
+
     if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:')) {
       return url;
     }
@@ -1215,12 +1254,49 @@ function App() {
     }
   };
 
-  // Fetch all database store items
+  // Fetch all database store items in PARALLEL (high-speed Promise.all bootstrap)
   const fetchStoreData = async () => {
     setLoading(true);
     try {
-      // 1. Fetch settings
-      const { data: settingsData } = await supabase.from('settings').select('*');
+      const [
+        settingsRes,
+        bannersRes,
+        branchesRes,
+        categoriesRes,
+        imagesRes,
+        productsRes,
+        combosRes,
+        comboProductsRes,
+        productStockRes,
+        testRes,
+        faqsRes
+      ] = await Promise.all([
+        supabase.from('settings').select('*'),
+        supabase.from('banners').select('*').order('display_order', { ascending: true }),
+        supabase.from('branches').select('*').order('id', { ascending: true }),
+        supabase.from('categories').select('*').order('id', { ascending: true }),
+        supabase.from('product_images').select('*').order('position', { ascending: true }),
+        supabase.from('products').select('*').order('id', { ascending: true }),
+        supabase.from('combos').select('*').order('id', { ascending: true }),
+        supabase.from('combo_products').select('*'),
+        supabase.from('product_stock').select('*'),
+        supabase.from('testimonials').select('*').order('id', { ascending: true }),
+        supabase.from('faqs').select('*').order('display_order', { ascending: true })
+      ]);
+
+      const settingsData = settingsRes.data;
+      const bannersData = bannersRes.error ? null : bannersRes.data;
+      const branchesData = branchesRes.data;
+      const categoriesData = categoriesRes.data;
+      const imagesData = imagesRes.data;
+      const productsData = productsRes.data;
+      const combosData = combosRes.data;
+      const comboProductsData = comboProductsRes.data;
+      const productStockData = productStockRes.data;
+      const testData = testRes.data;
+      const faqsData = faqsRes.data;
+
+      // 1. Parse settings
       let currentRate = 6.96;
       let currentPhone = "59163488086";
       let currentFlashDeal = {
@@ -1242,10 +1318,16 @@ function App() {
         token_updated_at: ""
       };
       
+      let currentPromoBanners = DEFAULT_PROMO_BANNERS;
+      try {
+        const savedBanners = localStorage.getItem('kaldirev_promo_banners');
+        if (savedBanners) currentPromoBanners = JSON.parse(savedBanners);
+      } catch (e) {}
+      
       if (settingsData) {
         settingsData.forEach(item => {
-          if (item.key === 'exchange_rate') currentRate = parseFloat(item.value);
-          if (item.key === 'whatsapp_number') currentPhone = item.value;
+          if (item.key === 'exchange_rate') currentRate = parseFloat(item.value) || 6.96;
+          if (item.key === 'whatsapp_number') currentPhone = String(item.value || "59163488086").replace(/^"|"$/g, '');
           if (item.key === 'flash_deal') {
             try {
               const val = typeof item.value === 'string' ? JSON.parse(item.value) : item.value;
@@ -1270,7 +1352,29 @@ function App() {
               console.error("Error parsing social_config setting:", e);
             }
           }
+          if (item.key === 'promo_banners') {
+            try {
+              const val = typeof item.value === 'string' ? JSON.parse(item.value) : item.value;
+              if (val && Array.isArray(val) && val.length > 0) currentPromoBanners = val;
+            } catch (e) {
+              console.error("Error parsing promo_banners setting:", e);
+            }
+          }
         });
+      }
+
+      // Prefer dedicated public.banners table when available (faster & structured)
+      if (bannersData && Array.isArray(bannersData) && bannersData.length > 0) {
+        currentPromoBanners = bannersData.map((b, idx) => ({
+          id: b.id,
+          name: b.name || `Promoción ${idx + 1}`,
+          desktopImg: b.desktop_img || '',
+          mobileImg: b.mobile_img || b.desktop_img || '',
+          actionType: b.action_type || 'none',
+          actionTarget: b.action_target || '',
+          active: b.is_active !== false,
+          order: typeof b.display_order === 'number' ? b.display_order : idx
+        }));
       }
       
       setConfig({
@@ -1291,8 +1395,12 @@ function App() {
       });
       setSocialPosts(currentSocialPosts);
       setSocialConfig(currentSocialConfig);
+      setPromoBanners(currentPromoBanners);
+      try {
+        localStorage.setItem('kaldirev_promo_banners', JSON.stringify(currentPromoBanners));
+      } catch (e) {}
 
-      // Trigger automatic background sync check
+      // Trigger automatic background sync check only if token is valid
       if (currentSocialConfig.auto_sync && currentSocialConfig.instagram_token && !currentSocialConfig.token_invalid) {
         const lastSync = currentSocialConfig.last_sync ? new Date(currentSocialConfig.last_sync) : new Date(0);
         const hoursDiff = (new Date() - lastSync) / (1000 * 60 * 60);
@@ -1304,8 +1412,7 @@ function App() {
         }
       }
 
-      // 2. Fetch branches
-      const { data: branchesData } = await supabase.from('branches').select('*').order('id', { ascending: true });
+      // 2. Process branches
       const branchesList = branchesData && branchesData.length > 0 ? branchesData : [
         { id: 1, name: "Santa Cruz", address: "Av. San Martín, Equipetrol, Santa Cruz", shipping_cost_bs: 12 },
         { id: 2, name: "La Paz", address: "Av. 16 de Julio, El Prado, La Paz", shipping_cost_bs: 15 },
@@ -1313,22 +1420,18 @@ function App() {
       ];
       setBranches(branchesList);
       
-      // Set default branch to Santa Cruz (if exists) or first branch
       const defaultBranch = branchesList.find(b => b.name.toLowerCase().includes('santa cruz')) || branchesList[0];
       setSelectedBranch(prev => prev || defaultBranch);
 
-      // 3. Fetch categories
-      const { data: categoriesData } = await supabase.from('categories').select('*').order('id', { ascending: true });
+      // 3. Process categories
       const finalCategories = categoriesData && categoriesData.length > 0 ? categoriesData : DEFAULT_CATEGORIES;
       setCategoriesList(finalCategories);
 
-      // 4. Fetch product images
-      const { data: imagesData } = await supabase.from('product_images').select('*').order('position', { ascending: true });
+      // 4. Process product images
       const finalImages = imagesData && imagesData.length > 0 ? imagesData : DEFAULT_PRODUCT_IMAGES;
       setProductImages(finalImages);
 
-      // 5. Fetch products
-      const { data: productsData } = await supabase.from('products').select('*').order('id', { ascending: true });
+      // 5. Process products
       const finalProducts = (productsData || []).map(p => {
         const mainImg = finalImages.find(img => String(img.product_id) === String(p.id) && !img.is_video);
         let imageUrl = mainImg ? mainImg.url : '';
@@ -1349,8 +1452,7 @@ function App() {
       const finalProductsList = finalProducts.length > 0 ? finalProducts : DEFAULT_PRODUCTS;
       setProducts(finalProductsList);
 
-      // 6. Fetch combos
-      const { data: combosData } = await supabase.from('combos').select('*').order('id', { ascending: true });
+      // 6. Process combos
       const finalCombos = (combosData || []).map(c => {
         return {
           ...c,
@@ -1363,12 +1465,10 @@ function App() {
       const finalCombosList = finalCombos.length > 0 ? finalCombos : DEFAULT_COMBOS;
       setCombos(finalCombosList);
 
-      // 7. Fetch combo products link
-      const { data: comboProductsData } = await supabase.from('combo_products').select('*');
+      // 7. Process combo products link
       setComboProducts(comboProductsData && comboProductsData.length > 0 ? comboProductsData : DEFAULT_COMBO_PRODUCTS);
 
-      // 8. Fetch product stock per branch
-      const { data: productStockData } = await supabase.from('product_stock').select('*');
+      // 8. Process product stock per branch
       if (productStockData && productStockData.length > 0) {
         setProductStocks(productStockData);
       } else {
@@ -1389,18 +1489,8 @@ function App() {
         setProductStocks(fallbackProductStocks);
       }
 
-      // 9. Fetch testimonials
-      const { data: testData } = await supabase
-        .from('testimonials')
-        .select('*')
-        .order('id', { ascending: true });
+      // 9. Process testimonials & FAQs
       setTestimonials(testData && testData.length > 0 ? testData : DEFAULT_TESTIMONIALS);
-
-      // 10. Fetch FAQs
-      const { data: faqsData } = await supabase
-        .from('faqs')
-        .select('*')
-        .order('display_order', { ascending: true });
       setFaqs(faqsData || []);
 
     } catch (err) {
@@ -2306,6 +2396,43 @@ function App() {
     }
   };
 
+  // Generic Cloudinary upload helper returning secure_url (used for Promo Banners PC & Mobile)
+  const uploadFileToCloudinary = async (file) => {
+    if (!file) return null;
+    setUploadingImage(true);
+    const cloudName = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME || "hsfhcaic";
+    const uploadPreset = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET || "ecommerce";
+    const folder = import.meta.env.VITE_CLOUDINARY_FOLDER || "tienda";
+
+    const data = new FormData();
+    data.append("file", file);
+    data.append("upload_preset", uploadPreset);
+    data.append("folder", folder);
+
+    try {
+      const resourceType = file.type.startsWith('video/') ? 'video' : 'image';
+      const res = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/${resourceType}/upload`, {
+        method: "POST",
+        body: data
+      });
+      const resJson = await res.json();
+      if (resJson.secure_url) {
+        return resJson.secure_url;
+      }
+      throw new Error(resJson?.error?.message || "No se pudo subir la imagen a Cloudinary.");
+    } catch (err) {
+      console.error("Banner Cloudinary upload error:", err);
+      if (window.Swal) {
+        window.Swal.fire('Error al subir', err.message || 'Revisa tu conexión o el preset de Cloudinary.', 'error');
+      } else {
+        alert('Error al subir la imagen: ' + (err.message || 'Intenta nuevamente.'));
+      }
+      return null;
+    } finally {
+      setUploadingImage(false);
+    }
+  };
+
   // Save or edit combo in Supabase
   const handleSaveCombo = async (e) => {
     e.preventDefault();
@@ -2927,11 +3054,13 @@ function App() {
     }
   };
 
-  // Save Settings to Supabase
+  // Save Settings to Supabase (stores native JSONB without double-stringifying)
   const handleSaveSettings = async (settingsKey, settingsVal) => {
     try {
-      const valStr = typeof settingsVal === 'object' ? JSON.stringify(settingsVal) : String(settingsVal);
-      const { error } = await supabase.from('settings').upsert({ key: settingsKey, value: valStr });
+      const jsonbVal = typeof settingsVal === 'object' && settingsVal !== null
+        ? settingsVal
+        : String(settingsVal);
+      const { error } = await supabase.from('settings').upsert({ key: settingsKey, value: jsonbVal });
       if (error) throw error;
       
       setConfig(prev => {
@@ -3027,7 +3156,66 @@ function App() {
     fetchStoreData();
   };
 
-  // Social Posts actions
+  // Promo Banners actions (syncs natively with public.banners table, fallback to settings)
+  const handleSavePromoBanners = async (updatedBanners) => {
+    try {
+      const ordered = (updatedBanners || []).map((b, idx) => ({
+        ...b,
+        order: idx
+      }));
+      setPromoBanners(ordered);
+      try {
+        localStorage.setItem('kaldirev_promo_banners', JSON.stringify(ordered));
+      } catch (e) {}
+
+      // Try syncing directly to dedicated public.banners table first
+      const { error: deleteErr } = await supabase.from('banners').delete().neq('id', -1);
+      if (!deleteErr) {
+        if (ordered.length > 0) {
+          const rows = ordered.map((b, idx) => ({
+            name: b.name || `Promoción ${idx + 1}`,
+            desktop_img: b.desktopImg || b.imgSrc || b.mobileImg || '',
+            mobile_img: b.mobileImg || b.imgSrc || b.desktopImg || '',
+            action_type: b.actionType || 'none',
+            action_target: b.actionTarget || '',
+            display_order: idx,
+            is_active: b.active !== false
+          }));
+          const { data: insertedRows, error: insertErr } = await supabase
+            .from('banners')
+            .insert(rows)
+            .select('*')
+            .order('display_order', { ascending: true });
+
+          if (!insertErr && insertedRows) {
+            const synced = insertedRows.map((b, idx) => ({
+              id: b.id,
+              name: b.name,
+              desktopImg: b.desktop_img,
+              mobileImg: b.mobile_img || b.desktop_img,
+              actionType: b.action_type || 'none',
+              actionTarget: b.action_target || '',
+              active: b.is_active !== false,
+              order: typeof b.display_order === 'number' ? b.display_order : idx
+            }));
+            setPromoBanners(synced);
+            try {
+              localStorage.setItem('kaldirev_promo_banners', JSON.stringify(synced));
+            } catch (e) {}
+          }
+        }
+      } else {
+        // Fallback if migration hasn't been executed yet
+        await handleSaveSettings('promo_banners', ordered);
+      }
+
+      setShowAdminSaveToast(true);
+      setTimeout(() => setShowAdminSaveToast(false), 2500);
+    } catch (err) {
+      console.error("Error al guardar banners de portada:", err);
+    }
+  };
+
   const handleSaveSocialPost = async (e) => {
     e.preventDefault();
     try {
@@ -4668,6 +4856,10 @@ Por favor, confírmenme el despacho y el horario aproximado de entrega. ¡Muchas
         getProductAlt={getProductAlt}
         getComboImage={getComboImage}
         isVideoUrl={isVideoUrl}
+        promoBanners={promoBanners}
+        setPromoBanners={setPromoBanners}
+        handleSavePromoBanners={handleSavePromoBanners}
+        uploadFileToCloudinary={uploadFileToCloudinary}
       />
       </Suspense>
     );
@@ -4876,49 +5068,80 @@ Por favor, confírmenme el despacho y el horario aproximado de entrega. ¡Muchas
         <div className="store-views-container">
           {view === "catalog" && (
             <main>
-              {/* MOBILE SEARCH BAR (Prominent on small screens, instant filter) */}
+              {/* MOBILE SEARCH BAR (Sleek integrated pill for screens < 1024px) */}
               <div className="mobile-search-toolbar">
                 <div className="mobile-search-inner">
-                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#64748b" strokeWidth="2.5" className="mobile-search-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" className="mobile-search-icon" aria-hidden="true">
                     <circle cx="11" cy="11" r="8"></circle>
                     <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
                   </svg>
                   <input 
-                    type="text" 
+                    type="search" 
                     className="mobile-search-input"
-                    placeholder="Buscar suplemento (ej. CordyCafé, Calcio, Té)..." 
+                    placeholder="Buscar productos Tiens..." 
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
+                    aria-label="Buscar productos"
                   />
                   {searchTerm && (
                     <button 
                       type="button" 
                       className="mobile-search-clear-btn"
                       onClick={() => setSearchTerm("")}
-                      title="Borrar búsqueda"
+                      aria-label="Borrar búsqueda"
                     >
-                      ✕
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                      </svg>
                     </button>
                   )}
                 </div>
               </div>
 
-              {/* HIGH-CONVERSION PROMO BANNERS & E-COMMERCE HERO */}
+              {/* HIGH-CONVERSION PROMO BANNERS (PURE RESPONSIVE IMAGES) */}
               <section className="modern-hero-section animate-fade-in">
                 <PromoBannerSlider
-                  whatsappNumber={config.whatsappNumber || '59163488086'}
+                  banners={promoBanners}
                   resolveAssetUrl={resolveAssetUrl}
-                  onExploreCatalog={() => {
-                    const el = document.getElementById('pinned-combos-section') || document.getElementById('catalog-title');
-                    if (el) el.scrollIntoView({ behavior: 'smooth' });
-                  }}
-                  onSelectProduct={(keyword) => {
-                    const cordy = products.find(p => p.name && (p.name.toLowerCase().includes('cordycafe') || p.name.toLowerCase().includes('cordycafé') || p.name.toLowerCase().includes('cordy')));
-                    if (cordy) {
-                      openComboDetails(cordy, 'product');
-                    } else {
-                      setSearchTerm("Cordy");
-                      const el = document.getElementById('catalog-title');
+                  onBannerAction={(banner) => {
+                    const { actionType, actionTarget } = banner;
+                    if (actionType === 'product' && actionTarget) {
+                      const prod = products.find(p => String(p.id) === String(actionTarget));
+                      if (prod) { openComboDetails(prod, 'product'); return; }
+                    }
+                    if (actionType === 'combo' && actionTarget) {
+                      const combo = combos.find(c => String(c.id) === String(actionTarget));
+                      if (combo) { openComboDetails(combo, 'combo'); return; }
+                    }
+                    if (actionType === 'category' && actionTarget) {
+                      setActiveCategory(actionTarget);
+                      const el = document.getElementById('catalog-title') || document.getElementById('pinned-combos-section');
+                      if (el) el.scrollIntoView({ behavior: 'smooth' });
+                      return;
+                    }
+                    if (actionType === 'search' && actionTarget) {
+                      const matchedProd = products.find(p => p.name && p.name.toLowerCase().includes(String(actionTarget).toLowerCase()));
+                      if (matchedProd) {
+                        openComboDetails(matchedProd, 'product');
+                      } else {
+                        setSearchTerm(String(actionTarget));
+                        const el = document.getElementById('catalog-title');
+                        if (el) el.scrollIntoView({ behavior: 'smooth' });
+                      }
+                      return;
+                    }
+                    if (actionType === 'url' && actionTarget) {
+                      window.open(actionTarget, '_blank', 'noopener,noreferrer');
+                      return;
+                    }
+                    if (actionType === 'scroll_kits') {
+                      const el = document.getElementById('pinned-combos-section') || document.getElementById('catalog-title');
+                      if (el) el.scrollIntoView({ behavior: 'smooth' });
+                      return;
+                    }
+                    if (actionType === 'scroll_all') {
+                      const el = document.getElementById('catalog-title') || document.getElementById('pinned-combos-section');
                       if (el) el.scrollIntoView({ behavior: 'smooth' });
                     }
                   }}
@@ -5983,113 +6206,143 @@ Por favor, confírmenme el despacho y el horario aproximado de entrega. ¡Muchas
         );
       })()}
 
-      {/* ==================== VIEW 5: DEDICATED CORPORATE NOSOTROS PAGE ==================== */}
+      {/* ==================== VIEW 5: CORPORATE NOSOTROS PAGE (CLEAN RESPONSIVE) ==================== */}
       {view === "nosotros" && (
-        <main className="nosotros-page-wrapper animate-fade-in" style={{ minHeight: '70vh' }}>
-          
-          {/* About Us Hero Cover */}
-          <div className="about-hero-section">
-            <span style={{ background: 'rgba(255,255,255,0.12)', border: '1px solid rgba(255,255,255,0.2)', padding: '5px 14px', borderRadius: '30px', fontSize: '0.78rem', fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: '0.05em', color: '#fff', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}><path d="M2 22C2 22 6 12 12 12C12 12 16 16 22 2C22 2 12 6 12 12C12 12 8 16 2 22Z"></path></svg>
-              Transparencia, Confianza & Salud
-            </span>
-            <h2 style={{ fontSize: '2.2rem', fontWeight: 900, marginTop: '10px', marginBottom: '10px', color: '#ffffff', textShadow: '0 2px 10px rgba(0,0,0,0.35)' }}>
-              Sobre Nosotros
-            </h2>
-            <p style={{ margin: '0 auto', maxWidth: '650px', fontSize: '0.98rem', opacity: 0.9, lineHeight: '1.5' }}>
-              Profesionalizando la distribución logística y el e-commerce de bienestar natural en Bolivia con sellos de seguridad y empaques ecológicos.
-            </p>
+        <main className="klr-about-page animate-fade-in">
+          {/* 1. Editorial Split Hero */}
+          <section className="klr-about-hero">
+            <div className="klr-about-hero-copy">
+              <span className="klr-about-eyebrow">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                </svg>
+                Kaldirev Bolivia • Bienestar & Confianza
+              </span>
+              <h1 className="klr-about-hero-title">
+                Suplementos originales con entrega rápida y empaque seguro
+              </h1>
+              <p className="klr-about-hero-lead">
+                Profesionalizamos la distribución de bienestar natural en Bolivia mediante empaques ecológicos termosellados, despachos ágiles y total transparencia comercial.
+              </p>
+              <div className="klr-about-hero-actions">
+                <button
+                  type="button"
+                  className="klr-about-btn-primary"
+                  onClick={() => setView('catalog')}
+                >
+                  Explorar Catálogo
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <polyline points="9 18 15 12 9 6"></polyline>
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  className="klr-about-btn-ghost"
+                  onClick={() => { setView('pedidos'); fetchUserOrders(user ? user.id : null); }}
+                >
+                  Ver Mis Pedidos
+                </button>
+              </div>
+            </div>
+
+            <div className="klr-about-hero-metrics">
+              <div className="klr-about-metric-tile">
+                <span className="klr-about-metric-num">+1,500</span>
+                <span className="klr-about-metric-lbl">Familias atendidas</span>
+              </div>
+              <div className="klr-about-metric-tile">
+                <span className="klr-about-metric-num">100%</span>
+                <span className="klr-about-metric-lbl">Empaque eco-sellado</span>
+              </div>
+              <div className="klr-about-metric-tile">
+                <span className="klr-about-metric-num">9 Deptos.</span>
+                <span className="klr-about-metric-lbl">Envíos a toda Bolivia</span>
+              </div>
+              <div className="klr-about-metric-tile">
+                <span className="klr-about-metric-num">2–24 hrs</span>
+                <span className="klr-about-metric-lbl">Entrega urbana rápida</span>
+              </div>
+            </div>
+          </section>
+
+          {/* 2. Clean Segmented Pill Tabs */}
+          <div className="klr-about-tabs-wrap">
+            <div className="klr-about-tabs" role="tablist" aria-label="Secciones de Nosotros">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={infoActiveTab === 'mision'}
+                className={`klr-about-tab ${infoActiveTab === 'mision' ? 'active' : ''}`}
+                onClick={() => setInfoActiveTab('mision')}
+              >
+                Nuestra Esencia
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={infoActiveTab === 'ecologia'}
+                className={`klr-about-tab ${infoActiveTab === 'ecologia' ? 'active' : ''}`}
+                onClick={() => setInfoActiveTab('ecologia')}
+              >
+                Empaque Ecológico
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={infoActiveTab === 'legal'}
+                className={`klr-about-tab ${infoActiveTab === 'legal' ? 'active' : ''}`}
+                onClick={() => setInfoActiveTab('legal')}
+              >
+                Transparencia Legal
+              </button>
+            </div>
           </div>
 
-          {/* Navigation Tabs (Smooth touch scroll on mobile) */}
-          <div className="about-tabs-nav">
-            <button 
-              type="button" 
-              className={`about-tab-btn ${infoActiveTab === 'mision' ? 'active' : ''}`}
-              onClick={() => setInfoActiveTab('mision')}
-            >
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="6"></circle><circle cx="12" cy="12" r="2"></circle></svg>
-              <span>Nuestra Esencia</span>
-            </button>
-            <button 
-              type="button" 
-              className={`about-tab-btn ${infoActiveTab === 'ecologia' ? 'active' : ''}`}
-              onClick={() => setInfoActiveTab('ecologia')}
-            >
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
-              <span>Compromiso Ecológico</span>
-            </button>
-            <button 
-              type="button" 
-              className={`about-tab-btn ${infoActiveTab === 'legal' ? 'active' : ''}`}
-              onClick={() => setInfoActiveTab('legal')}
-            >
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}><path d="M12 22V2M12 5h8M12 19H4M12 12h10M12 12H2"></path></svg>
-              <span>Deslinde y Cumplimiento</span>
-            </button>
-          </div>
-
-          {/* Tab Content Display */}
-          <div className="premium-panel-card" style={{ padding: '2rem' }}>
-            
+          {/* 3. Tab Panels */}
+          <section className="klr-about-panel animate-fade-in">
             {infoActiveTab === 'mision' && (
-              <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
-                
-                {/* Bolivia Trust & Impact Metrics Counter */}
-                <div className="about-stats-grid">
-                  <div className="about-stat-card">
-                    <span className="about-stat-number">+1,500</span>
-                    <span className="about-stat-label">Familias Bolivianas Atendidas</span>
-                  </div>
-                  <div className="about-stat-card">
-                    <span className="about-stat-number">100%</span>
-                    <span className="about-stat-label">Empaques Biodegradables</span>
-                  </div>
-                  <div className="about-stat-card">
-                    <span className="about-stat-number">9 Deptos</span>
-                    <span className="about-stat-label">Envíos a Nivel Nacional</span>
-                  </div>
-                  <div className="about-stat-card">
-                    <span className="about-stat-number">2-24 hrs</span>
-                    <span className="about-stat-label">Despacho Rápido Urbano</span>
-                  </div>
+              <div className="klr-about-stack">
+                <div className="klr-about-two-col">
+                  <article className="klr-about-feature-card accent-green">
+                    <span className="klr-about-card-kicker">Propósito</span>
+                    <h3>Nuestra Misión</h3>
+                    <p>
+                      Proveer un canal logístico y digital de excelencia que modernice la distribución de suplementos de bienestar en Bolivia, garantizando a las familias entregas higiénicas, empaques ecológicos y total claridad comercial.
+                    </p>
+                  </article>
+
+                  <article className="klr-about-feature-card accent-gold">
+                    <span className="klr-about-card-kicker">Proyección</span>
+                    <h3>Nuestra Visión</h3>
+                    <p>
+                      Consolidarnos como la plataforma independiente de logística y distribución de suplementos más confiable de Bolivia, destacando por seriedad operativa, rapidez de entrega y respeto por el medio ambiente.
+                    </p>
+                  </article>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.5rem' }}>
-                  <div style={{ background: '#fafcfa', padding: '1.5rem', borderRadius: '16px', border: '1px solid var(--border-color)', borderLeft: '5px solid var(--primary-green)' }}>
-                    <h2 style={{ color: 'var(--primary-green)', fontSize: '1.15rem', fontWeight: 800, margin: '0 0 8px 0' }}>Nuestra Misión</h2>
-                    <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--text-dark)', lineHeight: '1.55' }}>
-                      Proveer un canal logístico y digital de excelencia que modernice la distribución de suplementos de bienestar en Bolivia, garantizando a las familias bolivianas entregas higiénicas, empaques ecológicos y total claridad comercial.
-                    </p>
-                  </div>
-
-                  <div style={{ background: '#fafcfa', padding: '1.5rem', borderRadius: '16px', border: '1px solid var(--border-color)', borderLeft: '5px solid var(--accent-gold)' }}>
-                    <h2 style={{ color: 'var(--primary-green)', fontSize: '1.15rem', fontWeight: 800, margin: '0 0 8px 0' }}>Nuestra Visión</h2>
-                    <p style={{ margin: 0, fontSize: '0.88rem', color: 'var(--text-dark)', lineHeight: '1.55' }}>
-                      Consolidarse como la plataforma de intermediación digital y logística de suplementos más confiable y transparente de Bolivia, destacando por nuestra seriedad operativa, rapidez y respeto por la naturaleza.
-                    </p>
-                  </div>
-                </div>
-
-                <div>
-                  <h2 style={{ color: 'var(--primary-green)', fontSize: '1.2rem', fontWeight: 800, marginBottom: '1.25rem', textAlign: 'center' }}>
-                    Nuestros Valores Fundamentales
-                  </h2>
-                  <div className="about-grid-cards">
-                    <div className="about-value-card">
-                      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--primary-green)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ marginBottom: '8px' }}><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
-                      <strong style={{ display: 'block', color: 'var(--primary-green)', fontSize: '0.95rem', marginBottom: '4px' }}>Rigor y Ética</strong>
-                      <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)', lineHeight: '1.45' }}>Respetamos estrictamente los derechos de marcas registradas y promovemos una venta clara sin diagnósticos falsos.</span>
+                <div className="klr-about-section-block">
+                  <h2 className="klr-about-subheading">Nuestros Pilares de Servicio</h2>
+                  <div className="klr-about-values-grid">
+                    <div className="klr-about-value-item">
+                      <div className="klr-about-icon-circle">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                      </div>
+                      <h4>Rigor y Ética</h4>
+                      <p>Respetamos las marcas registradas y promovemos información honesta sin diagnósticos falsos ni promesas engañosas.</p>
                     </div>
-                    <div className="about-value-card">
-                      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--primary-green)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ marginBottom: '8px' }}><path d="M2 22C2 22 6 12 12 12C12 12 16 16 22 2C22 2 12 6 12 12C12 12 8 16 2 22Z"></path></svg>
-                      <strong style={{ display: 'block', color: 'var(--primary-green)', fontSize: '0.95rem', marginBottom: '4px' }}>Responsabilidad Verde</strong>
-                      <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)', lineHeight: '1.45' }}>Eliminamos el uso de plásticos utilizando cajas de cartón corrugado reciclable y papel kraft en todos los envíos.</span>
+                    <div className="klr-about-value-item">
+                      <div className="klr-about-icon-circle">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"><path d="M2 22C2 22 6 12 12 12C12 12 16 16 22 2C22 2 12 6 12 12C12 12 8 16 2 22Z"></path></svg>
+                      </div>
+                      <h4>Responsabilidad Verde</h4>
+                      <p>Reemplazamos plásticos desechables por cartón corrugado reciclable y papel kraft protector con termosellado higiénico.</p>
                     </div>
-                    <div className="about-value-card">
-                      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--primary-green)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ marginBottom: '8px' }}><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
-                      <strong style={{ display: 'block', color: 'var(--primary-green)', fontSize: '0.95rem', marginBottom: '4px' }}>Eficiencia y Cercanía</strong>
-                      <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)', lineHeight: '1.45' }}>Facilitamos tu compra mediante pago QR inmediato, pago contra entrega y soporte directo por WhatsApp.</span>
+                    <div className="klr-about-value-item">
+                      <div className="klr-about-icon-circle">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+                      </div>
+                      <h4>Rapidez y Cercanía</h4>
+                      <p>Entregas en el día en Santa Cruz, envíos a los 9 departamentos y pago simple por QR o al recibir en tu puerta.</p>
                     </div>
                   </div>
                 </div>
@@ -6097,456 +6350,381 @@ Por favor, confírmenme el despacho y el horario aproximado de entrega. ¡Muchas
             )}
 
             {infoActiveTab === 'ecologia' && (
-              <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '2rem', alignItems: 'center' }}>
-                  <div style={{ textAlign: 'left' }}>
-                    <span style={{ background: '#e8f5e9', color: '#2e7d32', padding: '4px 12px', borderRadius: '14px', fontSize: '0.78rem', fontWeight: 'bold', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"></path></svg>
-                      Eco-Logística Responsable Bolivia
-                    </span>
-                    <h2 style={{ fontSize: '1.45rem', color: 'var(--primary-green)', fontWeight: 800, marginTop: '8px', marginBottom: '10px' }}>
-                      Empaques Biodegradables y Seguros
-                    </h2>
-                    <p style={{ fontSize: '0.88rem', color: 'var(--text-dark)', lineHeight: '1.55', marginBottom: '12px' }}>
-                      En <strong>Kaldirev</strong> creemos que cuidar tu salud interna no debe significar dañar nuestro medio ambiente. Por eso, implementamos un protocolo de despacho libre de envoltorios plásticos de un solo uso.
+              <div className="klr-about-stack">
+                <div className="klr-about-two-col">
+                  <div className="klr-about-eco-info">
+                    <span className="klr-about-pill-green">Eco-Logística Responsable</span>
+                    <h3>Empaques Biodegradables y Seguros</h3>
+                    <p>
+                      Cuidar tu bienestar no debería dañar el entorno. Por eso despachamos cada pedido con un protocolo libre de plásticos de un solo uso y con precinto inviolable.
                     </p>
-                    <ul style={{ paddingLeft: '0', listStyle: 'none', fontSize: '0.84rem', color: 'var(--text-muted)', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                      <li style={{ display: 'flex', alignItems: 'flex-start', gap: '8px' }}><span style={{ color: 'var(--primary-green)', fontWeight: 'bold' }}>✓</span> Cajas de cartón corrugado 100% reciclables y reutilizables.</li>
-                      <li style={{ display: 'flex', alignItems: 'flex-start', gap: '8px' }}><span style={{ color: 'var(--primary-green)', fontWeight: 'bold' }}>✓</span> Relleno protector de papel kraft natural biodegradable (sin burbujas plásticas).</li>
-                      <li style={{ display: 'flex', alignItems: 'flex-start', gap: '8px' }}><span style={{ color: 'var(--primary-green)', fontWeight: 'bold' }}>✓</span> Cinta adhesiva de papel activada por agua.</li>
-                      <li style={{ display: 'flex', alignItems: 'flex-start', gap: '8px' }}><span style={{ color: 'var(--primary-green)', fontWeight: 'bold' }}>✓</span> Sellos de seguridad inviolables que garantizan producto intacto de origen.</li>
+                    <ul className="klr-about-checklist">
+                      <li><span>✓</span> Cajas de cartón corrugado 100% reciclables y resistentes.</li>
+                      <li><span>✓</span> Protección interna en papel kraft natural sin burbujas plásticas.</li>
+                      <li><span>✓</span> Cinta adhesiva de papel activada por agua.</li>
+                      <li><span>✓</span> Termosellado de seguridad que garantiza producto intacto.</li>
                     </ul>
                   </div>
 
-                  <div style={{ background: '#faf9f6', padding: '1.75rem', borderRadius: '18px', border: '1.5px dashed var(--accent-gold)', textAlign: 'center' }}>
-                    <div style={{ width: '48px', height: '48px', background: 'var(--primary-light)', color: 'var(--primary-green)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px auto' }}>
-                      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0 }}><circle cx="12" cy="12" r="10"></circle><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
+                  <div className="klr-about-logistics-box">
+                    <div className="klr-about-icon-circle large">
+                      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><rect x="1" y="3" width="15" height="13"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg>
                     </div>
-                    <strong style={{ color: 'var(--primary-green)', display: 'block', fontSize: '1rem', marginBottom: '6px' }}>Distribución Inteligente en Bolivia</strong>
-                    <p style={{ fontSize: '0.84rem', color: 'var(--text-dark)', margin: 0, lineHeight: '1.5' }}>
-                      Coordinamos rutas de despacho optimizadas con mensajería local en Santa Cruz de la Sierra, La Paz, Cochabamba y el resto del país, reduciendo tiempos de espera y emisiones.
+                    <h4>Distribución Inteligente en Bolivia</h4>
+                    <p>
+                      Coordinamos entregas urbanas rápidas en Santa Cruz de la Sierra, La Paz y Cochabamba, además de despachos nacionales por courier optimizados para reducir tiempos de espera.
                     </p>
                   </div>
                 </div>
 
-                {/* Packaging comparison */}
-                <div className="eco-compare-grid">
-                  <div className="eco-compare-box eco-card-bad">
-                    <strong style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '8px', fontSize: '0.92rem' }}>
-                      Despacho Convencional Común
-                    </strong>
-                    <p style={{ margin: 0, lineHeight: '1.5' }}>
-                      Bolsas plásticas de un solo uso, plástico de burbujas no reciclable y cintas plásticas que tardan más de 400 años en degradarse, contaminando la naturaleza boliviana.
-                    </p>
+                <div className="klr-about-two-col">
+                  <div className="klr-about-compare bad">
+                    <h4>Despacho Convencional</h4>
+                    <p>Bolsas plásticas desechables, burbujas sintéticas y cintas plásticas que tardan siglos en degradarse.</p>
                   </div>
-                  <div className="eco-compare-box eco-card-good">
-                    <strong style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '8px', fontSize: '0.92rem' }}>
-                      Estándar Kaldirev Eco-Safe
-                    </strong>
-                    <p style={{ margin: 0, lineHeight: '1.5' }}>
-                      Cajas de cartón corrugado 100% reciclable, amortiguación interna con papel kraft reciclado, precintos de seguridad y sellos inviolables que protegen tu inversión y el planeta.
-                    </p>
+                  <div className="klr-about-compare good">
+                    <h4>Estándar Kaldirev Eco-Safe</h4>
+                    <p>Cartón reciclable, papel kraft protector, precintos de seguridad y sellos herméticos que protegen tu pedido y el planeta.</p>
                   </div>
                 </div>
               </div>
             )}
 
             {infoActiveTab === 'legal' && (
-              <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', fontSize: '0.88rem', textAlign: 'left' }}>
-                <div style={{ borderBottom: '1px solid var(--border-color)', paddingBottom: '1rem' }}>
-                  <h2 style={{ color: '#d93025', fontSize: '1.05rem', margin: '0 0 6px 0', fontWeight: 800 }}>
-                    AVISO DE AUTONOMÍA Y COMPLIANCE
-                  </h2>
-                  <p style={{ margin: 0, color: 'var(--text-dark)', lineHeight: '1.5' }}>
-                    <strong>Kaldirev</strong> es una plataforma digital y logística independiente de comercialización y distribución en Bolivia. No formamos parte corporativa, ni somos representantes legales exclusivos, filiales, ni sucursales directas de la corporación multinacional <strong>Tiens (Tianshi)</strong>. Adquirimos de manera legítima los productos originales para su intermediación y venta minorista autorizada.
+              <div className="klr-about-stack">
+                <div className="klr-about-legal-lead">
+                  <h3>Aviso de Autonomía y Cumplimiento</h3>
+                  <p>
+                    <strong>Kaldirev</strong> es una plataforma digital y logística independiente de comercialización y distribución en Bolivia. No constituimos filial ni representación corporativa directa de la multinacional <strong>Tiens (Tianshi)</strong>; adquirimos legítimamente productos originales para su venta minorista y entrega segura.
                   </p>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '15px' }}>
-                  <div>
-                    <h5 style={{ margin: '0 0 6px 0', fontWeight: 700, fontSize: '0.88rem', color: 'var(--primary-green)' }}>Trademarks de Terceros</h5>
-                    <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--text-muted)', lineHeight: '1.45' }}>
-                      Todas las marcas y logotipos como Tiens, BCP, Banco Unión, Yape, PedidosYa, inDrive, etc., pertenecen de forma exclusiva a sus respectivos titulares legales. Su mención en esta plataforma es meramente informativa, logística y referencial para el consumidor.
+                <div className="klr-about-two-col">
+                  <div className="klr-about-legal-card">
+                    <h4>Marcas de Terceros</h4>
+                    <p>
+                      Todas las marcas y logotipos mencionados (Tiens, Yango, PedidosYa, inDrive, bancos nacionales y pasarelas QR) pertenecen exclusivamente a sus respectivos titulares legales y se citan con fines informativos y logísticos.
                     </p>
                   </div>
-                  <div>
-                    <h5 style={{ margin: '0 0 6px 0', fontWeight: 700, fontSize: '0.88rem', color: 'var(--primary-green)' }}>Deslinde Sanitario</h5>
-                    <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--text-muted)', lineHeight: '1.45' }}>
-                      Los suplementos alimenticios Tiens son productos coadyuvantes y preventivos de nutrición y bienestar. No constituyen medicamentos ni pretenden sustituir tratamientos o prescripciones médicas autorizadas por profesionales de la salud.
+                  <div className="klr-about-legal-card">
+                    <h4>Deslinde Sanitario</h4>
+                    <p>
+                      Los suplementos alimenticios comercializados son coadyuvantes nutricionales y de bienestar. No son medicamentos ni sustituyen diagnósticos o tratamientos médicos prescritos por profesionales de la salud.
                     </p>
                   </div>
                 </div>
 
-                <div style={{ background: '#fffbeb', border: '1px solid #fef3c7', padding: '14px 16px', borderRadius: '14px', color: '#c2410c', fontSize: '0.82rem', lineHeight: '1.5' }}>
-                  <strong>Aviso Importante:</strong> Kaldirev prohíbe explícitamente a sus asesores formular diagnósticos médicos, asegurar curaciones mágicas, o alterar las dosificaciones oficiales de consumo establecidas por los registros sanitarios correspondientes (SENASAG / UNIMED).
+                <div className="klr-about-legal-notice">
+                  <strong>Aviso Importante:</strong> Kaldirev prohíbe emitir diagnósticos médicos, prometer curaciones o alterar las indicaciones oficiales establecidas por los registros sanitarios vigentes (SENASAG / UNIMED).
                 </div>
               </div>
             )}
-
-          </div>
+          </section>
         </main>
       )}
 
-      {/* ==================== VIEW 6: DEDICATED PROFILE PAGE (Matching media_1788631750357.png) ==================== */}
-      {view === "perfil" && (
-        <main className="perfil-page-wrapper animate-fade-in" style={{ minHeight: '75vh', paddingBottom: '3.5rem' }}>
-          <div className="klr-profile-screen-container">
-            <div className="klr-profile-card-shell">
-              
-              {/* ==================== SUBVIEW 1: MAIN PROFILE DASHBOARD (FORM-FREE & CLEAN) ==================== */}
-              {profileSubView === 'main' && (
-                <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-                  {/* 1. Top Bar */}
-                  <div className="klr-profile-top-bar">
-                    <button 
-                      type="button" 
-                      className="klr-profile-back-btn"
-                      onClick={() => setView("catalog")}
-                      title="Volver a la Tienda"
-                      style={{ width: 'auto', padding: '6px 14px', borderRadius: '20px', gap: '6px' }}
-                    >
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                        <polyline points="15 18 9 12 15 6"></polyline>
-                      </svg>
-                      <span style={{ fontSize: '0.85rem', fontWeight: 700 }}>Volver a la Tienda</span>
-                    </button>
-                    <h1 className="klr-profile-top-title">Centro de Usuario</h1>
-                    <div style={{ width: '38px' }}></div>
-                  </div>
+      {/* ==================== VIEW 6: EXECUTIVE USER ACCOUNT HUB (RESPONSIVE DESKTOP & MOBILE) ==================== */}
+      {view === "perfil" && (() => {
+        const displayName = personalData.firstName
+          ? `${personalData.firstName} ${personalData.lastName}`.trim()
+          : (profile?.full_name || formData.name || (user ? user.email.split('@')[0] : 'Cliente Invitado'));
+        const displayEmail = user?.email || personalData.email || 'Compra rápida sin necesidad de registro';
+        const initialChar = (displayName || 'K').charAt(0).toUpperCase();
+        const completedCount = userOrders.filter(o => o.status === 'Completado' || o.status === 'Entregado').length;
+        const inProcessCount = userOrders.filter(o => ['Pendiente', 'En Proceso', 'En Camino', 'Enviado'].includes(o.status)).length;
+        const latestOrder = userOrders.length > 0 ? userOrders[0] : null;
 
-                  {/* 2. User Avatar & Identity Header */}
-                  <div className="klr-profile-identity-section">
-                    <div className="klr-profile-avatar-box">
-                      <div className="klr-profile-avatar-ring">
-                        {profile?.avatar_url ? (
-                          <img src={profile.avatar_url} alt="Avatar" className="klr-profile-avatar-img" />
-                        ) : (
-                          <div className="klr-profile-avatar-fallback">
-                            {personalData.firstName?.charAt(0) || profile?.full_name?.charAt(0) || (user ? user.email.charAt(0).toUpperCase() : (
-                              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                      <div className="klr-profile-badge-pill">
-                        <span>{user ? (profile?.role === 'admin' ? 'Administrador' : 'Cliente Verificado') : 'Modo Invitado'}</span>
-                      </div>
+        return (
+          <main className="klr-account-page animate-fade-in">
+            {/* Top Bar */}
+            <div className="klr-account-header">
+              <div>
+                <h1 className="klr-account-title">Mi Cuenta</h1>
+                <p className="klr-account-subtitle">Seguimiento de pedidos, accesos rápidos y preferencias</p>
+              </div>
+              <button
+                type="button"
+                className="klr-account-back-btn"
+                onClick={() => setView("catalog")}
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="15 18 9 12 15 6"></polyline>
+                </svg>
+                <span>Volver a la tienda</span>
+              </button>
+            </div>
+
+            {profileSubView === 'login' ? (
+              /* Clean Centered Login Card */
+              <section className="klr-account-login-card animate-fade-in">
+                <div className="klr-account-login-top">
+                  <button
+                    type="button"
+                    className="klr-account-icon-back"
+                    onClick={() => setProfileSubView('main')}
+                    aria-label="Volver a Mi Cuenta"
+                  >
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                      <polyline points="15 18 9 12 15 6"></polyline>
+                    </svg>
+                  </button>
+                  <div>
+                    <h2>Acceder a mi Cuenta</h2>
+                    <p>Sincroniza tus pedidos entre celular y computadora</p>
+                  </div>
+                </div>
+
+                {authError && (
+                  <div className="klr-account-error">{authError}</div>
+                )}
+
+                <button
+                  type="button"
+                  onClick={async () => {
+                    setProfileSubView('main');
+                    await handleGoogleLogin();
+                  }}
+                  className="klr-account-google-btn"
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24">
+                    <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                    <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.56-2.77c-.98.66-2.23 1.06-3.72 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                    <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
+                    <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
+                  </svg>
+                  Continuar con Google
+                </button>
+
+                <div className="klr-account-divider">
+                  <span>o con tu correo</span>
+                </div>
+
+                <form
+                  className="klr-account-login-form"
+                  onSubmit={async (e) => {
+                    await handleEmailLogin(e);
+                    setProfileSubView('main');
+                  }}
+                >
+                  <div className="klr-account-field">
+                    <label htmlFor="acc-email">Correo electrónico</label>
+                    <input
+                      id="acc-email"
+                      type="email"
+                      required
+                      placeholder="correo@ejemplo.com"
+                      value={authEmail}
+                      onChange={(e) => setAuthEmail(e.target.value)}
+                    />
+                  </div>
+                  <div className="klr-account-field">
+                    <label htmlFor="acc-pass">Contraseña</label>
+                    <input
+                      id="acc-pass"
+                      type="password"
+                      required
+                      placeholder="••••••••"
+                      value={authPassword}
+                      onChange={(e) => setAuthPassword(e.target.value)}
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    className="klr-account-submit-btn"
+                    disabled={authLoading}
+                  >
+                    {authLoading ? 'Iniciando sesión...' : 'Iniciar Sesión'}
+                  </button>
+                </form>
+              </section>
+            ) : (
+              /* Main 2-Column Responsive Hub (Desktop: Sidebar + Main | Mobile: Stacked) */
+              <div className="klr-account-grid">
+                {/* LEFT COLUMN: Identity Card */}
+                <aside className="klr-account-identity-card">
+                  <div className="klr-account-identity-banner" />
+                  <div className="klr-account-identity-body">
+                    <div className="klr-account-avatar-wrap">
+                      {profile?.avatar_url ? (
+                        <img src={profile.avatar_url} alt={displayName} className="klr-account-avatar-img" />
+                      ) : (
+                        <div className="klr-account-avatar-fallback">{initialChar}</div>
+                      )}
                     </div>
 
-                    <h2 className="klr-profile-username">
-                      {personalData.firstName ? `${personalData.firstName} ${personalData.lastName}`.trim() : (profile?.full_name || formData.name || (user ? user.email.split('@')[0] : "Cliente Invitado"))}
-                    </h2>
-                    <span className="klr-profile-useremail">
-                      {user?.email || personalData.email || "Atención y Pedidos directos vía WhatsApp"}
+                    <span className={`klr-account-role-pill ${user ? 'verified' : 'guest'}`}>
+                      {user ? 'Cliente Verificado' : 'Modo Invitado'}
                     </span>
-                    {!user && (
+
+                    <h2 className="klr-account-name">{displayName}</h2>
+                    <p className="klr-account-email">{displayEmail}</p>
+
+                    {!user ? (
                       <button
                         type="button"
-                        onClick={() => setProfileSubView('login')}
-                        style={{
-                          marginTop: '8px',
-                          padding: '6px 16px',
-                          borderRadius: '20px',
-                          border: 'none',
-                          background: 'var(--primary-green)',
-                          color: '#ffffff',
-                          fontWeight: 700,
-                          fontSize: '0.82rem',
-                          cursor: 'pointer',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '6px'
-                        }}
+                        className="klr-account-login-cta"
+                        onClick={() => { setAuthError(""); setProfileSubView('login'); }}
                       >
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>
                         Iniciar Sesión / Acceder
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="klr-account-logout-btn"
+                        onClick={handleLogout}
+                      >
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+                        Cerrar Sesión
                       </button>
                     )}
                   </div>
+                </aside>
 
-                  {/* 3. CARD: MIS PEDIDOS Y ENVÍOS (PRIMARY FOCUS) */}
-                  {(() => {
-                    const completedCount = userOrders.filter(o => o.status === 'Completado' || o.status === 'Entregado').length;
-                    const inProcessCount = userOrders.filter(o => o.status === 'Pendiente' || o.status === 'En Proceso' || o.status === 'En Camino' || o.status === 'Enviado').length;
-                    const latestOrder = userOrders.length > 0 ? userOrders[0] : null;
-
-                    return (
-                      <div className="klr-profile-orders-widget">
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
-                          <h3 className="klr-orders-widget-title" style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--primary-green)" strokeWidth="2.5"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
-                            Mis Pedidos y Envíos
-                          </h3>
-                          <span style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: 700 }}>Seguimiento 24/7</span>
-                        </div>
-                        
-                        <div className="klr-orders-widget-grid">
-                          {/* Entregados */}
-                          <div 
-                            className="klr-widget-stat-col"
-                            onClick={() => { setSelectedOrderForDetail(null); setUserOrdersFilter('completados'); setView('pedidos'); }}
-                            style={{ cursor: 'pointer' }}
-                            title="Ver pedidos entregados"
-                          >
-                            <span className="klr-widget-num num-green">{completedCount}</span>
-                            <span className="klr-widget-lbl">Entregados</span>
-                          </div>
-
-                          {/* En Proceso */}
-                          <div 
-                            className="klr-widget-stat-col"
-                            onClick={() => { setSelectedOrderForDetail(null); setUserOrdersFilter('pendientes'); setView('pedidos'); }}
-                            style={{ cursor: 'pointer' }}
-                            title="Ver pedidos en proceso"
-                          >
-                            <span className="klr-widget-num num-amber">{inProcessCount}</span>
-                            <span className="klr-widget-lbl">En Proceso / Camino</span>
-                          </div>
-
-                          {/* Ver Historial Completo */}
-                          <button 
-                            type="button" 
-                            className="klr-widget-action-col"
-                            onClick={() => { setSelectedOrderForDetail(null); setUserOrdersFilter('todos'); setView('pedidos'); }}
-                            title="Ver todos mis pedidos"
-                          >
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent-gold)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
-                            <span className="klr-widget-history-txt">Rastrear Pedido</span>
-                          </button>
-                        </div>
-
-                        {/* Bottom Status Row */}
-                        <div className="klr-widget-bottom-status">
-                          {latestOrder ? (
-                            <span style={{ color: 'var(--primary-green)', display: 'inline-flex', alignItems: 'center', gap: '6px', fontWeight: 650 }}>
-                              <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: 'var(--primary-green)', display: 'inline-block' }}></span>
-                              Último pedido #KLR-{latestOrder.id.substring(0, 8).toUpperCase()} ({latestOrder.status || 'Enviado'})
-                            </span>
-                          ) : (
-                            <span style={{ color: 'var(--text-muted)' }}>Realiza tu pedido y recíbelo hoy con pago en puerta</span>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })()}
-
-                  {/* 4. CARD: CONOCE A KALDIREV (SOBRE NOSOTROS) */}
-                  <div className="klr-profile-card-group" style={{ padding: '1.15rem', background: '#f8fafc', border: '1.5px solid #e2e8f0' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px' }}>
-                      <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: '#fef3c7', color: '#b45309', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
-                      </div>
+                {/* RIGHT COLUMN: Orders + Quick Links + Preferences */}
+                <div className="klr-account-main-col">
+                  {/* Card 1: Mis Pedidos y Envíos */}
+                  <section className="klr-account-card">
+                    <div className="klr-account-card-head">
                       <div>
-                        <h4 style={{ margin: 0, fontSize: '1rem', fontWeight: 800, color: 'var(--text-dark)' }}>Sobre Nosotros (Kaldirev Tiens)</h4>
-                        <span style={{ fontSize: '0.78rem', color: '#64748b' }}>Dossier Corporativo & Garantías Sanitarias</span>
+                        <h3>Mis Pedidos y Envíos</h3>
+                        <span>Estado actual de tus compras</span>
                       </div>
+                      <button
+                        type="button"
+                        className="klr-account-link-btn"
+                        onClick={() => { setSelectedOrderForDetail(null); setUserOrdersFilter('todos'); setView('pedidos'); fetchUserOrders(user ? user.id : null); }}
+                      >
+                        Ver todos →
+                      </button>
                     </div>
-                    <p style={{ margin: '0 0 0.85rem 0', fontSize: '0.85rem', color: '#475569', lineHeight: 1.45 }}>
-                      Distribución oficial autorizada de suplementos Tiens en Bolivia con empaque termosellado manual hermético.
-                    </p>
-                    <button 
+
+                    <div className="klr-account-stats-row">
+                      <button
+                        type="button"
+                        className="klr-account-stat-box green"
+                        onClick={() => { setSelectedOrderForDetail(null); setUserOrdersFilter('completados'); setView('pedidos'); }}
+                      >
+                        <span className="num">{completedCount}</span>
+                        <span className="lbl">Entregados</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="klr-account-stat-box amber"
+                        onClick={() => { setSelectedOrderForDetail(null); setUserOrdersFilter('pendientes'); setView('pedidos'); }}
+                      >
+                        <span className="num">{inProcessCount}</span>
+                        <span className="lbl">En Proceso / Camino</span>
+                      </button>
+                    </div>
+
+                    <div className="klr-account-order-footer">
+                      <div className="klr-account-latest-txt">
+                        {latestOrder ? (
+                          <>
+                            <span className="status-dot" />
+                            <span>
+                              Último pedido <strong>#KLR-{latestOrder.id.substring(0, 8).toUpperCase()}</strong> • {latestOrder.status || 'Enviado'}
+                            </span>
+                          </>
+                        ) : (
+                          <span>Aún no tienes pedidos registrados. Compra rápido y paga al recibir.</span>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        className="klr-account-track-btn"
+                        onClick={() => { setSelectedOrderForDetail(null); setUserOrdersFilter('todos'); setView('pedidos'); fetchUserOrders(user ? user.id : null); }}
+                      >
+                        Rastrear Pedido
+                      </button>
+                    </div>
+                  </section>
+
+                  {/* Card 2: Quick Navigation Tiles (Nosotros + Catálogo) */}
+                  <div className="klr-account-shortcuts-grid">
+                    <button
                       type="button"
+                      className="klr-account-shortcut-card"
                       onClick={() => setView('nosotros')}
-                      style={{
-                        width: '100%',
-                        padding: '0.75rem',
-                        fontSize: '0.88rem',
-                        fontWeight: 800,
-                        borderRadius: '10px',
-                        background: '#ffffff',
-                        color: 'var(--primary-green)',
-                        border: '1.5px solid var(--primary-green)',
-                        cursor: 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: '8px'
-                      }}
                     >
-                      <span>Ver Información de la Empresa</span>
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                      <div className="klr-shortcut-icon gold">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+                      </div>
+                      <div className="klr-shortcut-copy">
+                        <strong>Sobre Nosotros</strong>
+                        <span>Garantías, empaque ecológico y respaldo Kaldirev</span>
+                      </div>
+                      <svg className="klr-shortcut-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                    </button>
+
+                    <button
+                      type="button"
+                      className="klr-account-shortcut-card"
+                      onClick={() => { setActiveCategory("Todos"); setSearchTerm(""); closeComboDetails(); setView('catalog'); }}
+                    >
+                      <div className="klr-shortcut-icon green">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg>
+                      </div>
+                      <div className="klr-shortcut-copy">
+                        <strong>Explorar Tienda</strong>
+                        <span>Suplementos individuales y packs con descuento</span>
+                      </div>
+                      <svg className="klr-shortcut-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
                     </button>
                   </div>
 
-                  {/* 5. CARD: ASESORÍA Y SOPORTE WHATSAPP */}
-                  <div className="klr-profile-card-group" style={{ padding: '0.9rem 1.15rem', background: '#f0fdf4', border: '1px solid #bbf7d0', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                      <svg width="22" height="22" viewBox="0 0 24 24" fill="#25D366"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946C.06 5.348 5.397.01 12.008.01c3.202.001 6.212 1.246 8.477 3.514 2.266 2.268 3.507 5.28 3.505 8.484-.004 6.657-5.34 11.997-11.953 11.997-2.005-.001-3.973-.504-5.714-1.466L0 24zm6.59-2.735c1.634.97 3.25 1.487 4.827 1.489 5.5.004 9.978-4.474 9.982-9.98.002-2.668-1.03-5.176-2.905-7.054C16.678 3.84 14.183 2.809 11.517 2.809c-5.503 0-9.98 4.478-9.985 9.984-.002 1.704.453 3.37 1.32 4.823L1.835 21.36l3.963-1.04.148.087-.299.16z"></path></svg>
-                      <div>
-                        <div style={{ fontSize: '0.9rem', fontWeight: 800, color: '#065f46' }}>Asesoría Nutricional Tiens</div>
-                        <div style={{ fontSize: '0.78rem', color: '#047857' }}>Atención personalizada por WhatsApp</div>
+                  {/* Card 3: Preferences & Support */}
+                  <section className="klr-account-card compact">
+                    <div className="klr-account-pref-row">
+                      <div className="klr-account-pref-left">
+                        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+                        <div>
+                          <strong>Notificaciones de Envíos</strong>
+                          <span>Avisos cuando tu pedido salga a reparto</span>
+                        </div>
                       </div>
-                    </div>
-                    <a 
-                      href={`https://wa.me/${config.whatsappNumber || '59163488086'}?text=${encodeURIComponent('Hola Kaldirev Bolivia, tengo una consulta sobre mi cuenta o pedidos.')}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      style={{ background: '#25D366', color: '#ffffff', padding: '7px 14px', borderRadius: '8px', fontSize: '0.82rem', fontWeight: 800, textDecoration: 'none', whiteSpace: 'nowrap' }}
-                    >
-                      Chatear
-                    </a>
-                  </div>
-
-                  {/* 6. SETTINGS & ACTIONS */}
-                  <div className="klr-profile-card-group">
-                    {/* Notificaciones */}
-                    <div className="klr-profile-row" style={{ cursor: 'default' }}>
-                      <div className="klr-profile-row-left">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
-                        <span>Notificaciones de Envíos</span>
-                      </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                        <span style={{ fontSize: '0.82rem', fontWeight: 700, color: notificationStatus === 'granted' ? 'var(--primary-green)' : 'var(--text-muted)' }}>
+                      <div className="klr-account-pref-right">
+                        <span className={`klr-pref-state ${notificationStatus === 'granted' ? 'on' : ''}`}>
                           {notificationStatus === 'granted' ? 'Activado' : 'Desactivado'}
                         </span>
-                        <button 
-                          type="button" 
+                        <button
+                          type="button"
                           className={`klr-toggle-switch ${notificationStatus === 'granted' ? 'active' : ''}`}
                           onClick={handleNotificationToggle}
-                          title="Toca para activar/desactivar notificaciones"
-                          aria-label="Toggle notificaciones"
+                          aria-label="Activar o desactivar notificaciones"
                         >
                           <span className="klr-toggle-knob"></span>
                         </button>
                       </div>
                     </div>
 
-                    {/* Admin Shortcut if admin */}
-                    {profile?.role === 'admin' && (
-                      <button 
-                        type="button" 
-                        className="klr-profile-row"
-                        onClick={() => { window.location.hash = '#admin'; setView('admin'); }}
-                        style={{ background: '#f8fafc' }}
-                      >
-                        <div className="klr-profile-row-left">
-                          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--primary-green)" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
-                          <span style={{ fontWeight: 800, color: 'var(--primary-green)' }}>Panel de Control (Administrador)</span>
+                    <div className="klr-account-pref-divider" />
+
+                    <div className="klr-account-pref-row">
+                      <div className="klr-account-pref-left">
+                        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+                        <div>
+                          <strong>¿Necesitas ayuda con un pedido?</strong>
+                          <span>Soporte directo en horario comercial</span>
                         </div>
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="klr-profile-chevron"><polyline points="9 18 15 12 9 6"></polyline></svg>
-                      </button>
-                    )}
-
-                    {/* Logout */}
-                    {user && (
-                      <button 
-                        type="button" 
-                        className="klr-profile-row klr-logout-btn"
-                        onClick={handleLogout}
+                      </div>
+                      <a
+                        href={`https://wa.me/${config.whatsappNumber || '59163488086'}?text=${encodeURIComponent('Hola Kaldirev Bolivia, tengo una consulta sobre mi pedido.')}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="klr-account-support-link"
                       >
-                        <div className="klr-profile-row-left">
-                          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
-                          <span>Cerrar Sesión</span>
-                        </div>
-                      </button>
-                    )}
-                  </div>
+                        Escribir →
+                      </a>
+                    </div>
+                  </section>
                 </div>
-              )}
-
-              {/* ==================== SUBVIEW 6: ACCEDER A MI CUENTA ==================== */}
-              {profileSubView === 'login' && (
-                <div className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-                  <div className="klr-subscreen-header">
-                    <button 
-                      type="button" 
-                      className="klr-subscreen-back-btn"
-                      onClick={() => setProfileSubView('main')}
-                      title="Volver al menú de perfil"
-                    >
-                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                        <polyline points="15 18 9 12 15 6"></polyline>
-                      </svg>
-                    </button>
-                    <div className="klr-subscreen-title-wrap">
-                      <h2 className="klr-subscreen-title">Acceder a mi Cuenta</h2>
-                      <span className="klr-subscreen-subtitle">Inicia sesión para sincronizar tus pedidos</span>
-                    </div>
-                  </div>
-
-                  {authError && (
-                    <div style={{ background: '#fef2f2', border: '1px solid #fecaca', color: '#dc2626', padding: '10px 14px', borderRadius: '12px', fontSize: '0.82rem' }}>
-                      {authError}
-                    </div>
-                  )}
-
-                  {/* Google Sign In */}
-                  <button 
-                    type="button" 
-                    onClick={async () => {
-                      setProfileSubView('main');
-                      await handleGoogleLogin();
-                    }}
-                    className="btn-google-login"
-                    style={{ width: '100%', padding: '13px', borderRadius: '14px', border: '1.5px solid var(--border-color)', background: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', fontWeight: 'bold', cursor: 'pointer', fontSize: '0.92rem', color: 'var(--text-dark)', boxShadow: '0 2px 8px rgba(0,0,0,0.04)' }}
-                  >
-                    <svg width="18" height="18" viewBox="0 0 24 24">
-                      <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-                      <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.56-2.77c-.98.66-2.23 1.06-3.72 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-                      <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
-                      <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
-                    </svg>
-                    Acceder con Google
-                  </button>
-
-                  <div style={{ display: 'flex', alignItems: 'center', margin: '0.25rem 0', color: 'var(--text-muted)' }}>
-                    <div style={{ flexGrow: 1, height: '1px', background: 'var(--border-color)' }}></div>
-                    <span style={{ padding: '0 10px', fontSize: '0.78rem', color: 'var(--text-muted)' }}>o con tu correo electrónico</span>
-                    <div style={{ flexGrow: 1, height: '1px', background: 'var(--border-color)' }}></div>
-                  </div>
-
-                  <form 
-                    onSubmit={async (e) => {
-                      await handleEmailLogin(e);
-                      setProfileSubView('main');
-                    }} 
-                    style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}
-                  >
-                    <div className="klr-framed-field">
-                      <label className="klr-framed-label">Correo Electrónico</label>
-                      <div className="klr-framed-icon">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
-                      </div>
-                      <input 
-                        type="email" 
-                        required 
-                        className="klr-framed-input" 
-                        placeholder="correo@ejemplo.com"
-                        value={authEmail} 
-                        onChange={(e) => setAuthEmail(e.target.value)} 
-                      />
-                    </div>
-
-                    <div className="klr-framed-field">
-                      <label className="klr-framed-label">Contraseña</label>
-                      <div className="klr-framed-icon">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
-                      </div>
-                      <input 
-                        type="password" 
-                        required 
-                        className="klr-framed-input" 
-                        placeholder="••••••••" 
-                        value={authPassword} 
-                        onChange={(e) => setAuthPassword(e.target.value)}
-                      />
-                    </div>
-
-                    <button 
-                      type="submit" 
-                      className="klr-btn-primary-action"
-                      disabled={authLoading}
-                    >
-                      {authLoading ? 'Iniciando...' : 'Iniciar Sesión'}
-                    </button>
-                  </form>
-                </div>
-              )}
-
-            </div>
-          </div>
-        </main>
-      )}
+              </div>
+            )}
+          </main>
+        );
+      })()}
       </div>
       </div>
 
@@ -7296,30 +7474,8 @@ Por favor, confírmenme el despacho y el horario aproximado de entrega. ¡Muchas
           </div>
         </div>
 
-        <div className="footer-bottom" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
-          <p style={{ margin: 0 }}>© {new Date().getFullYear()} Kaldirev Bolivia • Distribuidor Autorizado Tiens. Todos los derechos reservados.</p>
-          <button 
-            type="button" 
-            onClick={() => { window.location.hash = '#admin'; setView('admin'); }} 
-            style={{ 
-              background: 'transparent', 
-              border: '1px solid rgba(235, 220, 201, 0.4)', 
-              color: 'var(--accent-gold)', 
-              padding: '6px 14px', 
-              borderRadius: '6px', 
-              cursor: 'pointer', 
-              fontSize: '0.8rem', 
-              fontWeight: 700, 
-              display: 'inline-flex', 
-              alignItems: 'center', 
-              gap: '6px',
-              transition: 'all 0.2s'
-            }}
-            title="Ingreso con contraseña maestra (1928 o admin)"
-          >
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
-            Acceso Administrador (Panel)
-          </button>
+        <div className="footer-bottom" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', padding: '1rem 0' }}>
+          <p style={{ margin: 0, textAlign: 'center', fontSize: '0.85rem', color: '#94a3b8' }}>© {new Date().getFullYear()} Kaldirev Bolivia • Distribuidor Autorizado Tiens. Todos los derechos reservados.</p>
         </div>
       </footer>
 

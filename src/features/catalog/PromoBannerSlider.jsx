@@ -1,86 +1,70 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Icon } from '../../components/ui/icons';
 
 export const PromoBannerSlider = ({
-  whatsappNumber = '59163488086',
-  onExploreCatalog,
-  onSelectProduct,
+  banners = [],
+  onBannerAction,
   resolveAssetUrl
 }) => {
   const [currentSlide, setCurrentSlide] = useState(0);
+  const [isPlaying, setIsPlaying] = useState(true);
   const [touchStart, setTouchStart] = useState(0);
   const [touchEnd, setTouchEnd] = useState(0);
   const autoPlayRef = useRef(null);
 
-  const banners = [
-    {
-      id: 1,
-      badge: '⚡ RENDIMIENTO & ENERGÍA PURA',
-      badgeColor: '#b91c1c',
-      title: 'Tu día tiene más de un reto. Activa tu energía.',
-      subtitle: 'CordyCafé Tiens con extracto de Cordyceps sinensis. Vitalidad sostenida y enfoque mental sin fatiga.',
-      ctaText: 'Comprar CordyCafé (Bs. 130) ☕',
-      ctaType: 'cordycafe',
-      perk: '💵 Pagas al recibir en tu puerta (Efectivo o QR)',
-      bgGradient: 'linear-gradient(135deg, #7f1d1d 0%, #1e1b4b 55%, #064e3b 100%)',
-      imgSrc: resolveAssetUrl ? resolveAssetUrl('products/cordycafe-banner-energia.jpg') : 'products/cordycafe-banner-energia.jpg',
-      imgAlt: 'Tu día tiene más de un reto. Activa tu energía - CordyCafé Tiens',
-      highlightTag: 'Top Ventas ⭐'
-    },
-    {
-      id: 2,
-      badge: '🔥 OFERTA RELÁMPAGO TIENS',
-      badgeColor: '#ea580c',
-      title: '¡Packs de Salud & Reto Detox con hasta 27% OFF!',
-      subtitle: 'Reto Detox 7 Días, Kit Energía Diaria y Packs de Arranque con empaque térmico termosellado.',
-      ctaText: 'Ver Kits en Oferta 🔥',
-      ctaType: 'scroll_kits',
-      perk: '🚚 Envío GRATIS en compras desde Bs. 300',
-      bgGradient: 'linear-gradient(135deg, #06392c 0%, #0d4b3a 50%, #155d4a 100%)',
-      imgSrc: resolveAssetUrl ? resolveAssetUrl('products/kit_energia_diaria.jpg') : 'products/kit_energia_diaria.jpg',
-      imgAlt: 'Kits Tiens Bolivia en Oferta',
-      highlightTag: 'Hasta -27% OFF'
-    },
-    {
-      id: 3,
-      badge: '⚡ DESPACHO EXPRESS EN 2 HORAS',
-      badgeColor: '#059669',
-      title: '¿Vives en Santa Cruz? Tu pedido llega hoy mismo',
-      subtitle: 'Despacho prioritario en moto directo a tu domicilio o trabajo. Envíos express a toda Bolivia con pago en mano.',
-      ctaText: 'Explorar Todo el Catálogo 🛍️',
-      ctaType: 'scroll_all',
-      perk: '🛡️ Garantía de Fábrica: Bolsas 100% termoselladas',
-      bgGradient: 'linear-gradient(135deg, #093427 0%, #0e4435 55%, #195846 100%)',
-      imgSrc: resolveAssetUrl ? resolveAssetUrl('products/kit_bienestar_huesos.jpg') : 'products/kit_bienestar_huesos.jpg',
-      imgAlt: 'Envíos rápidos Tiens Bolivia',
-      highlightTag: 'Entrega Hoy'
-    }
-  ];
+  // Normalize & filter active banners, sorted by order
+  const activeBanners = (Array.isArray(banners) ? banners : [])
+    .filter((b) => b && b.active !== false && (b.desktopImg || b.mobileImg || b.imgSrc))
+    .map((b, idx) => ({
+      id: b.id || idx + 1,
+      name: b.name || b.title || `Promoción ${idx + 1}`,
+      desktopImg: b.desktopImg || b.imgSrc || b.mobileImg,
+      mobileImg: b.mobileImg || b.imgSrc || b.desktopImg,
+      actionType: b.actionType || (b.ctaType === 'cordycafe' ? 'search' : b.ctaType === 'scroll_kits' ? 'scroll_kits' : b.ctaType === 'scroll_all' ? 'scroll_all' : 'none'),
+      actionTarget: b.actionTarget || (b.ctaType === 'cordycafe' ? 'cordycafe' : ''),
+      order: typeof b.order === 'number' ? b.order : idx
+    }))
+    .sort((a, b) => a.order - b.order);
 
-  // Auto rotation every 6 seconds
+  const totalSlides = activeBanners.length;
+
+  // Keep currentSlide in bounds if banners list changes
   useEffect(() => {
-    autoPlayRef.current = setInterval(() => {
-      setCurrentSlide(prev => (prev + 1) % banners.length);
-    }, 6000);
+    if (currentSlide >= totalSlides && totalSlides > 0) {
+      setCurrentSlide(0);
+    }
+  }, [totalSlides, currentSlide]);
 
+  // Auto-rotation
+  useEffect(() => {
+    if (isPlaying && totalSlides > 1) {
+      autoPlayRef.current = setInterval(() => {
+        setCurrentSlide((prev) => (prev + 1) % totalSlides);
+      }, 5500);
+    }
     return () => {
       if (autoPlayRef.current) clearInterval(autoPlayRef.current);
     };
-  }, [banners.length]);
+  }, [isPlaying, totalSlides]);
 
-  const handlePause = () => {
-    if (autoPlayRef.current) clearInterval(autoPlayRef.current);
+  const handlePrevSlide = (e) => {
+    if (e) e.stopPropagation();
+    setCurrentSlide((prev) => (prev - 1 + totalSlides) % totalSlides);
   };
 
-  const handleResume = () => {
-    autoPlayRef.current = setInterval(() => {
-      setCurrentSlide(prev => (prev + 1) % banners.length);
-    }, 6000);
+  const handleNextSlide = (e) => {
+    if (e) e.stopPropagation();
+    setCurrentSlide((prev) => (prev + 1) % totalSlides);
   };
 
-  // Touch swipe gestures
+  const togglePlayPause = (e) => {
+    if (e) e.stopPropagation();
+    setIsPlaying((prev) => !prev);
+  };
+
+  // Touch swipe gestures for mobile
   const handleTouchStart = (e) => {
     setTouchStart(e.targetTouches[0].clientX);
+    setTouchEnd(0);
   };
 
   const handleTouchMove = (e) => {
@@ -90,126 +74,141 @@ export const PromoBannerSlider = ({
   const handleTouchEnd = () => {
     if (!touchStart || !touchEnd) return;
     const distance = touchStart - touchEnd;
-    const isLeftSwipe = distance > 50;
-    const isRightSwipe = distance < -50;
-
-    if (isLeftSwipe) {
-      setCurrentSlide(prev => (prev + 1) % banners.length);
-    } else if (isRightSwipe) {
-      setCurrentSlide(prev => (prev - 1 + banners.length) % banners.length);
+    if (distance > 45 && totalSlides > 1) {
+      setCurrentSlide((prev) => (prev + 1) % totalSlides);
+    } else if (distance < -45 && totalSlides > 1) {
+      setCurrentSlide((prev) => (prev - 1 + totalSlides) % totalSlides);
     }
     setTouchStart(0);
     setTouchEnd(0);
   };
 
-  const handleCtaClick = (banner) => {
-    if (banner.ctaType === 'cordycafe') {
-      if (onSelectProduct) {
-        onSelectProduct('cordycafe');
-      } else {
-        const el = document.getElementById('catalog-title') || document.getElementById('pinned-combos-section');
-        if (el) el.scrollIntoView({ behavior: 'smooth' });
-      }
-    } else if (banner.ctaType === 'scroll_kits') {
-      const el = document.getElementById('pinned-combos-section') || document.getElementById('catalog-title');
-      if (el) el.scrollIntoView({ behavior: 'smooth' });
-    } else {
-      if (onExploreCatalog) {
-        onExploreCatalog();
-      } else {
-        const el = document.getElementById('catalog-title') || document.getElementById('pinned-combos-section');
-        if (el) el.scrollIntoView({ behavior: 'smooth' });
-      }
+  const handleSlideClick = (banner) => {
+    if (!banner || !banner.actionType || banner.actionType === 'none') return;
+    if (onBannerAction) {
+      onBannerAction(banner);
     }
   };
 
-  const activeBanner = banners[currentSlide];
+  if (totalSlides === 0) return null;
+
+  const activeBanner = activeBanners[currentSlide] || activeBanners[0];
+  const isClickable = activeBanner.actionType && activeBanner.actionType !== 'none';
 
   return (
-    <section 
-      className="promo-banner-slider-section animate-fade-in"
-      onMouseEnter={handlePause}
-      onMouseLeave={handleResume}
+    <section
+      className="hero-media-carousel-section animate-fade-in"
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
-      aria-label="Promociones y Ofertas de la Tienda"
+      aria-label="Promociones Destacadas"
     >
-      <div 
-        className="promo-banner-card"
-        style={{ background: activeBanner.bgGradient }}
-      >
-        {/* Banner Left Content */}
-        <div className="promo-banner-content">
-          <div className="promo-banner-badge-row">
-            <span 
-              className="promo-banner-badge"
-              style={{ background: activeBanner.badgeColor }}
-            >
-              {activeBanner.badge}
-            </span>
-            <span className="promo-banner-auth">
-              ✓ Tiens Oficial Bolivia
-            </span>
-          </div>
+      <div className="hero-media-carousel-frame">
+        {/* Track with smooth fade slides */}
+        <div
+          className={`hero-media-slide-clickable ${isClickable ? 'is-clickable' : ''}`}
+          onClick={() => handleSlideClick(activeBanner)}
+          role={isClickable ? 'button' : undefined}
+          tabIndex={isClickable ? 0 : undefined}
+          onKeyDown={(e) => {
+            if (isClickable && (e.key === 'Enter' || e.key === ' ')) {
+              e.preventDefault();
+              handleSlideClick(activeBanner);
+            }
+          }}
+        >
+          {activeBanners.map((banner, idx) => {
+            const desktopSrc = resolveAssetUrl
+              ? resolveAssetUrl(banner.desktopImg, { width: 1920, quality: 'auto:best' })
+              : banner.desktopImg;
+            const mobileSrc = resolveAssetUrl
+              ? resolveAssetUrl(banner.mobileImg, { width: 1080, quality: 'auto:best' })
+              : banner.mobileImg;
+            const isActive = idx === currentSlide;
 
-          <h2 className="promo-banner-title">
-            {activeBanner.title}
-          </h2>
+            return (
+              <div
+                key={banner.id}
+                className={`hero-media-slide ${isActive ? 'active' : ''}`}
+                aria-hidden={!isActive}
+              >
+                <picture className="hero-media-picture">
+                  <source media="(max-width: 768px)" srcSet={mobileSrc} />
+                  <img
+                    src={desktopSrc}
+                    alt={banner.name}
+                    className="hero-media-img"
+                    loading={idx === 0 ? 'eager' : 'lazy'}
+                    decoding="async"
+                    draggable={false}
+                  />
+                </picture>
+              </div>
+            );
+          })}
+        </div>
 
-          <p className="promo-banner-subtitle">
-            {activeBanner.subtitle}
-          </p>
-
-          <div className="promo-banner-actions">
+        {/* Minimal Desktop Navigation Arrows (Only when 2+ banners) */}
+        {totalSlides > 1 && (
+          <>
             <button
               type="button"
-              className="btn-promo-cta-primary"
-              onClick={() => handleCtaClick(activeBanner)}
+              className="hero-media-arrow arrow-left"
+              onClick={handlePrevSlide}
+              aria-label="Promoción anterior"
             >
-              <span>{activeBanner.ctaText}</span>
-              <Icon.ChevronRight size={16} />
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="15 18 9 12 15 6"></polyline>
+              </svg>
             </button>
 
-            <span className="promo-banner-perk">
-              {activeBanner.perk}
-            </span>
-          </div>
-        </div>
-
-        {/* Banner Right Image / Visual (Interactive on Click) */}
-        <div 
-          className="promo-banner-visual"
-          onClick={() => handleCtaClick(activeBanner)}
-          title="Toca para ver este producto"
-          style={{ cursor: 'pointer' }}
-        >
-          <div className="promo-visual-wrap">
-            <span className="promo-tag-floating">
-              {activeBanner.highlightTag}
-            </span>
-            <img 
-              src={activeBanner.imgSrc} 
-              alt={activeBanner.imgAlt} 
-              className="promo-visual-img"
-              loading="eager"
-            />
-          </div>
-        </div>
-
-        {/* Carousel Slide Indicators / Dots */}
-        <div className="promo-slider-dots">
-          {banners.map((b, idx) => (
             <button
-              key={b.id}
               type="button"
-              className={`promo-dot ${idx === currentSlide ? 'active' : ''}`}
-              onClick={() => setCurrentSlide(idx)}
-              aria-label={`Ir a promoción ${idx + 1}`}
-            />
-          ))}
-        </div>
+              className="hero-media-arrow arrow-right"
+              onClick={handleNextSlide}
+              aria-label="Siguiente promoción"
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="9 18 15 12 9 6"></polyline>
+              </svg>
+            </button>
+
+            {/* Minimal Samsung-style bottom pill [ • • • ⏸ ] */}
+            <div className="hero-media-controls-pill" onClick={(e) => e.stopPropagation()}>
+              {activeBanners.map((b, idx) => (
+                <button
+                  key={b.id}
+                  type="button"
+                  className={`hero-media-dot ${idx === currentSlide ? 'active' : ''}`}
+                  onClick={() => setCurrentSlide(idx)}
+                  aria-label={`Ver banner ${idx + 1}: ${b.name}`}
+                />
+              ))}
+
+              <button
+                type="button"
+                className="hero-media-play-btn"
+                onClick={togglePlayPause}
+                aria-label={isPlaying ? 'Pausar carrusel' : 'Reproducir carrusel'}
+                title={isPlaying ? 'Pausar' : 'Reproducir'}
+              >
+                {isPlaying ? (
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor">
+                    <rect x="6" y="4" width="4" height="16" rx="1"></rect>
+                    <rect x="14" y="4" width="4" height="16" rx="1"></rect>
+                  </svg>
+                ) : (
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor">
+                    <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                  </svg>
+                )}
+              </button>
+            </div>
+          </>
+        )}
       </div>
     </section>
   );
 };
+
+export default PromoBannerSlider;
