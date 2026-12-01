@@ -1,7 +1,5 @@
-const CACHE_NAME = 'kaldirev-cache-v5';
-const ASSETS_TO_CACHE = [
-  './',
-  './index.html',
+const CACHE_NAME = 'kaldirev-cache-v6';
+const STATIC_ASSETS = [
   './isotipo-512.png',
   './isotipo-192.png',
   './apple-touch-icon.png',
@@ -12,51 +10,83 @@ const ASSETS_TO_CACHE = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(ASSETS_TO_CACHE);
-    })
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS)).catch(() => {})
   );
   self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((cacheNames) => {
-      return Promise.all(
+    caches.keys().then((cacheNames) =>
+      Promise.all(
         cacheNames.map((cache) => {
           if (cache !== CACHE_NAME) {
             return caches.delete(cache);
           }
+          return null;
         })
-      );
-    })
+      )
+    )
   );
   self.clients.claim();
 });
 
 self.addEventListener('fetch', (event) => {
-  // Only handle GET requests with HTTP/HTTPS schemes, excluding Supabase api calls or hot reloads
-  if (event.request.method !== 'GET' || !event.request.url.startsWith('http') || event.request.url.includes('/supabase/') || event.request.url.includes('socket')) {
+  const req = event.request;
+  const url = req.url || '';
+
+  // Never intercept non-GET or dynamic API/database/media requests
+  if (
+    req.method !== 'GET' ||
+    !url.startsWith('http') ||
+    url.includes('supabase.co') ||
+    url.includes('/supabase/') ||
+    url.includes('/rest/v1/') ||
+    url.includes('/auth/v1/') ||
+    url.includes('cloudinary.com') ||
+    url.includes('graph.instagram.com') ||
+    url.includes('onesignal.com') ||
+    url.includes('googletagmanager.com') ||
+    url.includes('socket')
+  ) {
     return;
   }
-  
+
+  // NETWORK-FIRST for HTML / page navigations so new deploys on Render always load immediately
+  const isHtmlRequest =
+    req.mode === 'navigate' ||
+    (req.headers.get('accept') || '').includes('text/html') ||
+    url.endsWith('/') ||
+    url.endsWith('/index.html');
+
+  if (isHtmlRequest) {
+    event.respondWith(
+      fetch(req)
+        .then((response) => {
+          if (response && response.status === 200) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+          }
+          return response;
+        })
+        .catch(() => caches.match(req))
+    );
+    return;
+  }
+
+  // Cache-first ONLY for immutable static assets (Vite hashed /assets/* and icons)
   event.respondWith(
-    caches.match(event.request).then((cachedResponse) => {
+    caches.match(req).then((cachedResponse) => {
       if (cachedResponse) {
         return cachedResponse;
       }
-      return fetch(event.request).then((response) => {
-        // Cache same-origin (basic) and cross-origin (cors) assets like Google Fonts and CDNs
-        if (!response || response.status !== 200 || (response.type !== 'basic' && response.type !== 'cors')) {
+      return fetch(req).then((response) => {
+        if (!response || response.status !== 200 || response.type !== 'basic') {
           return response;
         }
-        const responseToCache = response.clone();
-        caches.open(CACHE_NAME).then((cache) => {
-          cache.put(event.request, responseToCache);
-        });
+        const copy = response.clone();
+        caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
         return response;
-      }).catch(() => {
-        // Fallback offline behavior
       });
     })
   );
@@ -66,13 +96,13 @@ self.addEventListener('fetch', (event) => {
 // WEB PUSH NOTIFICATIONS EVENT HANDLERS
 // ==========================================
 self.addEventListener('push', (event) => {
-  let data = { 
-    title: 'Kaldirev Bienestar', 
-    body: '¡Novedades y ofertas exclusivas disponibles en tu tienda!', 
-    icon: './isotipo-192.png', 
-    url: './' 
+  let data = {
+    title: 'Kaldirev Bienestar',
+    body: '¡Novedades y ofertas exclusivas disponibles en tu tienda!',
+    icon: './isotipo-192.png',
+    url: './'
   };
-  
+
   if (event.data) {
     try {
       data = event.data.json();
@@ -87,20 +117,16 @@ self.addEventListener('push', (event) => {
     badge: './favicon.png',
     vibrate: [200, 100, 200],
     data: { url: data.url || './' },
-    actions: [
-      { action: 'open_url', title: 'Ver en la Tienda' }
-    ]
+    actions: [{ action: 'open_url', title: 'Ver en la Tienda' }]
   };
 
-  event.waitUntil(
-    self.registration.showNotification(data.title || 'Kaldirev', options)
-  );
+  event.waitUntil(self.registration.showNotification(data.title || 'Kaldirev', options));
 });
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const targetUrl = event.notification.data?.url || './';
-  
+
   event.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
       for (let client of windowClients) {

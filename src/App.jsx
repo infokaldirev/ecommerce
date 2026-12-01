@@ -1017,11 +1017,13 @@ function App() {
     return `${base.endsWith('/') ? base : base + '/'}${cleanUrl}`;
   };
 
-  // Helper to get the main image of a combo dynamically (respects user edits)
+  // Helper to get the main image of a combo dynamically (prefers non-video photo)
   const getComboImage = (comboId) => {
     const comboObj = combos.find(c => String(c.id) === String(comboId));
     if (comboObj && comboObj.image_url !== undefined && comboObj.image_url !== null) {
       const urls = comboObj.image_url.split(',').map(u => u.trim()).filter(Boolean);
+      const firstPhoto = urls.find(u => !isVideoUrl(u));
+      if (firstPhoto) return firstPhoto;
       if (urls.length > 0) return urls[0];
       return "";
     }
@@ -1122,7 +1124,7 @@ function App() {
     if (products.length > 0) {
       products.forEach(p => {
         const imgUrl = getProductImage(p.id) || p.image_url;
-        if (imgUrl) {
+        if (imgUrl && !isVideoUrl(imgUrl)) {
           const resolvedUrl = resolveAssetUrl(imgUrl);
           if (!preloadedUrls.current.has(resolvedUrl)) {
             preloadedUrls.current.add(resolvedUrl);
@@ -1135,7 +1137,7 @@ function App() {
     if (combos.length > 0) {
       combos.forEach(c => {
         const imgUrl = getComboImage(c.id) || c.image_url;
-        if (imgUrl) {
+        if (imgUrl && !isVideoUrl(imgUrl)) {
           const resolvedUrl = resolveAssetUrl(imgUrl);
           if (!preloadedUrls.current.has(resolvedUrl)) {
             preloadedUrls.current.add(resolvedUrl);
@@ -5617,6 +5619,12 @@ Por favor, confírmenme el despacho y el horario aproximado de entrega. ¡Muchas
                           playsInline
                           controls
                           preload="auto"
+                          onError={() => {
+                            const firstImgIdx = mediaList.findIndex(m => m.type === 'image');
+                            if (firstImgIdx !== -1 && firstImgIdx !== activeImageIndex) {
+                              setActiveImageIndex(firstImgIdx);
+                            }
+                          }}
                           style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }}
                         />
                       </div>
