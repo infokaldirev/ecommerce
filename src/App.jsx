@@ -924,6 +924,21 @@ function App() {
            url.includes('/video/upload/');
   };
 
+  // Helper to get a real JPG poster thumbnail for Cloudinary video URLs
+  const getVideoPosterUrl = (url) => {
+    if (!url) return '';
+    if (url.includes('res.cloudinary.com') && url.includes('/video/upload/')) {
+      const noQuery = url.split('?')[0];
+      const withJpg = noQuery.replace(/\.(mp4|webm|mov|ogv)$/i, '.jpg');
+      const afterUpload = withJpg.split('/video/upload/')[1] || '';
+      if (!/^(so_|w_|f_|q_)/.test(afterUpload)) {
+        return withJpg.replace('/video/upload/', '/video/upload/so_0,w_400,f_auto,q_auto/');
+      }
+      return withJpg;
+    }
+    return '';
+  };
+
   // Helper to get stock of a product in a branch
   const getProductStock = (productId, branchId) => {
     const stockObj = productStocks.find(s => s.product_id === productId && s.branch_id === branchId);
@@ -2190,6 +2205,9 @@ function App() {
     let imageUrl = item.image_url || '';
     if (type === 'product') {
       imageUrl = getProductImage(item.id) || imageUrl;
+    } else if (imageUrl && imageUrl.includes(',')) {
+      const firstPhoto = imageUrl.split(',').map(u => u.trim()).find(u => u && !isVideoUrl(u));
+      if (firstPhoto) imageUrl = firstPhoto;
     }
     
     setCart(prevCart => {
@@ -2227,6 +2245,8 @@ function App() {
   const removeFromCart = (cartItemId) => {
     setCart(prevCart => prevCart.filter(item => item.cartItemId !== cartItemId));
   };
+
+  const clearCart = () => setCart([]);
 
   const getCartCount = () => cart.reduce((acc, item) => acc + item.quantity, 0);
   const getCartTotal = () => cart.reduce((acc, item) => {
@@ -5023,12 +5043,8 @@ Por favor, confírmenme el despacho y el horario aproximado de entrega. ¡Muchas
           <button 
             className="cart-trigger" 
             onClick={() => {
-              if (window.innerWidth > 768) {
-                setView('cart');
-              } else {
-                setIsCartOpen(true);
-                setIsCheckingOut(false);
-              }
+              setIsCheckingOut(false);
+              setIsCartOpen(true);
             }}
             aria-label="Abrir Carrito"
             style={{ 
@@ -5209,12 +5225,8 @@ Por favor, confírmenme el despacho y el horario aproximado de entrega. ¡Muchas
                 onAddToCart={(item, type) => addToCart(item, type)}
                 onBuyNow={(item, type) => {
                   addToCart(item, type);
-                  if (window.innerWidth > 768) {
-                    setView('cart');
-                  } else {
-                    setIsCheckingOut(true);
-                    setIsCartOpen(true);
-                  }
+                  setIsCheckingOut(false);
+                  setIsCartOpen(true);
                 }}
                 resolveAssetUrl={resolveAssetUrl}
                 getProductImage={getProductImage}
@@ -5272,7 +5284,7 @@ Por favor, confírmenme el despacho y el horario aproximado de entrega. ¡Muchas
                             onAddToCart={() => addToCart(combo, 'combo')}
                             onBuyNow={() => {
                               addToCart(combo, 'combo');
-                              setIsCheckingOut(true);
+                              setIsCheckingOut(false);
                               setIsCartOpen(true);
                             }}
                             resolveAssetUrl={resolveAssetUrl}
@@ -5312,7 +5324,7 @@ Por favor, confírmenme el despacho y el horario aproximado de entrega. ¡Muchas
                             onAddToCart={() => addToCart(product, 'product')}
                             onBuyNow={() => {
                               addToCart(product, 'product');
-                              setIsCheckingOut(true);
+                              setIsCheckingOut(false);
                               setIsCartOpen(true);
                             }}
                             resolveAssetUrl={resolveAssetUrl}
@@ -5351,7 +5363,7 @@ Por favor, confírmenme el despacho y el horario aproximado de entrega. ¡Muchas
                             onAddToCart={() => addToCart(combo, 'combo')}
                             onBuyNow={() => {
                               addToCart(combo, 'combo');
-                              setIsCheckingOut(true);
+                              setIsCheckingOut(false);
                               setIsCartOpen(true);
                             }}
                             resolveAssetUrl={resolveAssetUrl}
@@ -5509,8 +5521,14 @@ Por favor, confírmenme el despacho y el horario aproximado de entrega. ¡Muchas
         <main style={{ width: '100%' }}>
           <TiendaAmigaCart
             cart={cart}
-            onUpdateQuantity={(id, type, qty) => updateQuantity(id, type, qty)}
-            onRemoveItem={(id, type) => removeFromCart(id, type)}
+            onUpdateQuantity={(id, type, qty) => {
+              const target = cart.find(i => String(i.id) === String(id));
+              if (target) updateQuantity(target.cartItemId, qty - target.quantity);
+            }}
+            onRemoveItem={(id) => {
+              const target = cart.find(i => String(i.id) === String(id));
+              if (target) removeFromCart(target.cartItemId);
+            }}
             onClearCart={clearCart}
             onContinueShopping={() => setView('catalog')}
             onCompleteOrder={(orderPayload) => {
@@ -5554,7 +5572,7 @@ Por favor, confírmenme el despacho y el horario aproximado de entrega. ¡Muchas
           </div>
 
           {selectedCombo && (() => {
-            // Build media list dynamically with normalized deduplication
+            // Build media list dynamically preserving exact DB position order (clean image first, videos ready with posters)
             const mediaList = [];
             if (selectedCombo.image_url) {
               const seen = new Set();
@@ -5566,8 +5584,8 @@ Por favor, confírmenme el despacho y el horario aproximado de entrega. ¡Muchas
                 }
               });
             }
-            
-            // Sort videos first, then images
+
+            // Show short product video animation FIRST (so the page feels alive), then photos in DB order
             mediaList.sort((a, b) => {
               if (a.type === 'video' && b.type !== 'video') return -1;
               if (a.type !== 'video' && b.type === 'video') return 1;
@@ -5579,51 +5597,111 @@ Por favor, confírmenme el despacho y el horario aproximado de entrega. ¡Muchas
             return (
               <div className="details-grid">
                 {/* Hero Media + Thumbnail Selector Column */}
-                <div className="details-gallery-container" style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+                <div className="details-gallery-container" style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem', minWidth: 0, maxWidth: '100%' }}>
                   {currentMedia ? (
                     currentMedia.type === 'video' ? (
-                      <div className="details-main-media-box" style={{ overflow: 'hidden', borderRadius: '16px', background: '#faf9f6', border: '1px solid var(--border-color)', aspectRatio: '1/1', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                        <video src={resolveAssetUrl(currentMedia.url)} autoPlay loop muted playsInline controls style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+                      <div className="details-main-media-box" style={{ position: 'relative', overflow: 'hidden', borderRadius: '16px', background: selectedCombo.bg_color || '#faf9f6', border: '1px solid var(--border-color)', aspectRatio: '1/1', width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <video
+                          key={currentMedia.url}
+                          ref={(el) => {
+                            if (el) {
+                              el.muted = true;
+                              el.play().catch(() => {});
+                            }
+                          }}
+                          src={resolveAssetUrl(currentMedia.url)}
+                          poster={getVideoPosterUrl(currentMedia.url)}
+                          autoPlay
+                          loop
+                          muted
+                          playsInline
+                          controls
+                          preload="auto"
+                          style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }}
+                        />
                       </div>
                     ) : (
-                      <div className="details-main-media-box" style={{ overflow: 'hidden', borderRadius: '16px', background: selectedCombo.bg_color || '#faf9f6', border: '1px solid var(--border-color)', aspectRatio: '1/1', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                        <img src={resolveAssetUrl(currentMedia.url)} alt={getProductAlt(selectedCombo.name, selectedCombo.category)} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+                      <div className="details-main-media-box" style={{ overflow: 'hidden', borderRadius: '16px', background: selectedCombo.bg_color || '#faf9f6', border: '1px solid var(--border-color)', aspectRatio: '1/1', width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <img src={resolveAssetUrl(currentMedia.url, { width: 900, quality: 'auto:best' })} alt={getProductAlt(selectedCombo.name, selectedCombo.category)} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
                       </div>
                     )
                   ) : (
-                    <div className="details-main-media-box" style={{ overflow: 'hidden', borderRadius: '16px', background: '#faf9f6', border: '1px solid var(--border-color)', aspectRatio: '1/1', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <div className="details-main-media-box" style={{ overflow: 'hidden', borderRadius: '16px', background: '#faf9f6', border: '1px solid var(--border-color)', aspectRatio: '1/1', width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                       <span style={{ color: 'var(--primary-green)', fontWeight: 800 }}>Kaldirev Tiens</span>
                     </div>
                   )}
 
-                  {/* Multi-image Thumbnail Strip (Only when 2+ unique media exist) */}
+                  {/* Multi-media Thumbnail Strip (Scrolls cleanly inside viewport — never overflows grid!) */}
                   {mediaList.length > 1 && (
-                    <div className="details-thumbnails-row" style={{ display: 'flex', gap: '10px', overflowX: 'auto', padding: '4px 2px' }}>
+                    <div className="details-thumbnails-row" style={{ display: 'flex', gap: '10px', overflowX: 'auto', width: '100%', maxWidth: '100%', boxSizing: 'border-box', padding: '4px 2px', WebkitOverflowScrolling: 'touch' }}>
                       {mediaList.map((media, idx) => {
                         const isSelected = (activeImageIndex === idx);
+                        const isVid = media.type === 'video';
+                        const thumbSrc = isVid ? getVideoPosterUrl(media.url) : resolveAssetUrl(media.url, { width: 200 });
                         return (
                           <button
-                            key={idx}
+                            key={`${media.url}-${idx}`}
                             type="button"
                             className={`details-thumb-btn ${isSelected ? 'active' : ''}`}
                             onClick={() => setActiveImageIndex(idx)}
                             style={{
-                              width: '64px',
-                              height: '64px',
+                              position: 'relative',
+                              width: '68px',
+                              height: '68px',
                               borderRadius: '10px',
                               overflow: 'hidden',
                               border: isSelected ? '2.5px solid var(--primary-green)' : '1.5px solid #e2e8f0',
-                              background: '#ffffff',
-                              padding: '3px',
+                              background: isVid ? '#0b1914' : '#ffffff',
+                              padding: isVid ? '0' : '3px',
                               cursor: 'pointer',
                               flexShrink: 0,
-                              opacity: isSelected ? 1 : 0.65,
-                              boxShadow: isSelected ? '0 2px 8px rgba(13, 84, 66, 0.25)' : 'none',
-                              transition: 'all 0.2s ease'
+                              opacity: isSelected ? 1 : 0.78,
+                              boxShadow: isSelected ? '0 2px 10px rgba(13, 84, 66, 0.28)' : 'none',
+                              transition: 'all 0.2s ease',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center'
                             }}
-                            title={`Ver imagen ${idx + 1}`}
+                            title={isVid ? `Reproducir video ${idx + 1}` : `Ver imagen ${idx + 1}`}
                           >
-                            <img src={resolveAssetUrl(media.url)} alt="" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+                            {thumbSrc ? (
+                              <img
+                                src={thumbSrc}
+                                alt={isVid ? 'Video del producto' : ''}
+                                style={{ width: '100%', height: '100%', objectFit: isVid ? 'cover' : 'contain', display: 'block' }}
+                                onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                              />
+                            ) : null}
+                            {isVid && (
+                              <span
+                                style={{
+                                  position: 'absolute',
+                                  inset: 0,
+                                  background: 'rgba(11, 25, 20, 0.38)',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center'
+                                }}
+                              >
+                                <span
+                                  style={{
+                                    width: '28px',
+                                    height: '28px',
+                                    borderRadius: '50%',
+                                    background: 'rgba(255, 255, 255, 0.94)',
+                                    color: '#0e3e2f',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    boxShadow: '0 2px 6px rgba(0,0,0,0.3)'
+                                  }}
+                                >
+                                  <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" style={{ marginLeft: '2px' }}>
+                                    <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                                  </svg>
+                                </span>
+                              </span>
+                            )}
                           </button>
                         );
                       })}
@@ -5721,7 +5799,7 @@ Por favor, confírmenme el despacho y el horario aproximado de entrega. ¡Muchas
                             className="btn-buybox-checkout-primary"
                             onClick={() => {
                               addToCart(selectedCombo, selectedCombo.type);
-                              setIsCheckingOut(true);
+                              setIsCheckingOut(false);
                               setIsCartOpen(true);
                             }}
                           >
@@ -6003,7 +6081,7 @@ Por favor, confírmenme el despacho y el horario aproximado de entrega. ¡Muchas
                   className="btn-sticky-buy-now"
                   onClick={() => {
                     addToCart(selectedCombo, selectedCombo.type);
-                    setIsCheckingOut(true);
+                    setIsCheckingOut(false);
                     setIsCartOpen(true);
                   }}
                   title="Comprar Ahora"

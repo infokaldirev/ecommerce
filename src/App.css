@@ -5797,15 +5797,15 @@ footer {
   border-radius: 2px;
 }
 
-/* Category Chips Horizontal Bar */
+/* Category Chips Horizontal Bar (Clean inline flow — never floats detached over content) */
 .category-chips-bar {
-  background: white;
-  border-bottom: 1px solid var(--border-color);
-  padding: 0.65rem 1.5rem;
-  position: sticky;
-  top: 72px;
-  z-index: 950;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.02);
+  background: transparent;
+  border-bottom: none;
+  padding: 0.65rem 1rem 0.85rem 1rem;
+  position: relative;
+  top: auto;
+  z-index: 10;
+  box-shadow: none;
 }
 .category-chips-container {
   display: flex;
@@ -11678,5 +11678,62 @@ main.klr-account-page {
 
   .klr-account-login-card {
     padding: 1.35rem 1.15rem;
+  }
+}
+
+
+/* ==========================================================================
+   6. PRODUCT DETAILS GRID OVERFLOW LOCK (PREVENT THUMBNAIL STRIP BLOWOUT)
+   ========================================================================== */
+.details-page-wrapper {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow-x: clip;
+}
+
+.details-grid {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.details-grid > *,
+.details-gallery-container,
+.details-content-section,
+.details-header-card,
+.details-buy-box,
+.details-info-card {
+  min-width: 0 !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+.details-thumbnails-row {
+  width: 100% !important;
+  max-width: 100% !important;
+  overflow-x: auto !important;
+  scrollbar-width: none;
+  box-sizing: border-box !important;
+}
+
+.details-thumbnails-row::-webkit-scrollbar {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .details-page-wrapper {
+    padding: 1rem 0.75rem 5.5rem 0.75rem !important;
+  }
+
+  .details-grid {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 1.25rem !important;
+  }
+
+  .buybox-perk-text {
+    word-break: break-word;
+    overflow-wrap: anywhere;
   }
 }
