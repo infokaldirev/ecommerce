@@ -174,8 +174,8 @@ const DEFAULT_PRODUCT_IMAGES = [
   { id: 6, product_id: 3, url: 'https://res.cloudinary.com/dv6d41ect/video/upload/v1775064602/quiero-que-las-imagenes-dentro-del-producto-se-mue_b3bqjw.mp4', position: 1, is_video: true },
   { id: 7, product_id: 4, url: 'https://res.cloudinary.com/dv6d41ect/image/upload/v1758840051/A03_huuq0n.png', position: 0, is_video: false },
   { id: 8, product_id: 4, url: 'https://res.cloudinary.com/dv6d41ect/video/upload/v1775017763/video-1055317540999190_ian3cg.mp4', position: 1, is_video: true },
-  { id: 9, product_id: 5, url: 'products/belleza_antienvejecimiento.png', position: 0, is_video: false },
-  { id: 10, product_id: 6, url: 'products/belleza_antienvejecimiento.png', position: 0, is_video: false },
+  { id: 9, product_id: 5, url: 'https://res.cloudinary.com/hsfhcaic/image/upload/v1786879015/tienda/wkae1lfidlrowioayg9t.webp', position: 0, is_video: false },
+  { id: 10, product_id: 6, url: 'https://res.cloudinary.com/hsfhcaic/image/upload/v1786879015/tienda/wkae1lfidlrowioayg9t.webp', position: 0, is_video: false },
   { id: 11, product_id: 7, url: 'https://res.cloudinary.com/dv6d41ect/image/upload/v1758840055/A75_vzmmrq.png', position: 0, is_video: false }
 ];
 
@@ -390,28 +390,8 @@ const resolveSocialImageUrl = (url, fallbackIdx = 1) => {
   return clean;
 };
 
-const DEFAULT_PROMO_BANNERS = [
-  {
-    id: 1,
-    name: 'CordyCafé Tiens — Activa tu Energía',
-    desktopImg: 'products/kit_energia_diaria.jpg',
-    mobileImg: 'products/cordycafe-banner-energia.jpg',
-    actionType: 'search',
-    actionTarget: 'Cordy',
-    active: true,
-    order: 0
-  },
-  {
-    id: 2,
-    name: 'Kits de Bienestar y Salud Ósea',
-    desktopImg: 'products/kit_bienestar_huesos.jpg',
-    mobileImg: 'products/kit_bienestar_huesos.jpg',
-    actionType: 'scroll_kits',
-    actionTarget: '',
-    active: true,
-    order: 1
-  }
-];
+// Banners are managed 100% in Supabase (public.banners) with Cloudinary URLs — zero local hardcoded defaults
+const DEFAULT_PROMO_BANNERS = [];
 
 const DEFAULT_SOCIAL_POSTS = [
   {
@@ -536,13 +516,20 @@ function App() {
     token_updated_at: ""
   });
   
-  // Promo Banners state (Samsung Style & Admin manageable)
+  // Promo Banners state (loaded from Supabase public.banners; cache ignores legacy local paths)
   const [promoBanners, setPromoBanners] = useState(() => {
     try {
       const saved = localStorage.getItem('kaldirev_promo_banners');
-      return saved ? JSON.parse(saved) : DEFAULT_PROMO_BANNERS;
+      if (!saved) return [];
+      const parsed = JSON.parse(saved);
+      if (!Array.isArray(parsed)) return [];
+      return parsed.filter(b => {
+        const d = b?.desktopImg || b?.imgSrc || '';
+        const m = b?.mobileImg || '';
+        return d.startsWith('http') || m.startsWith('http');
+      });
     } catch (e) {
-      return DEFAULT_PROMO_BANNERS;
+      return [];
     }
   });
   
@@ -1335,11 +1322,8 @@ function App() {
         token_updated_at: ""
       };
       
-      let currentPromoBanners = DEFAULT_PROMO_BANNERS;
-      try {
-        const savedBanners = localStorage.getItem('kaldirev_promo_banners');
-        if (savedBanners) currentPromoBanners = JSON.parse(savedBanners);
-      } catch (e) {}
+      let currentPromoBanners = [];
+      let legacySettingsBanners = [];
       
       if (settingsData) {
         settingsData.forEach(item => {
@@ -1372,7 +1356,7 @@ function App() {
           if (item.key === 'promo_banners') {
             try {
               const val = typeof item.value === 'string' ? JSON.parse(item.value) : item.value;
-              if (val && Array.isArray(val) && val.length > 0) currentPromoBanners = val;
+              if (val && Array.isArray(val) && val.length > 0) legacySettingsBanners = val;
             } catch (e) {
               console.error("Error parsing promo_banners setting:", e);
             }
@@ -1380,9 +1364,9 @@ function App() {
         });
       }
 
-      // Prefer dedicated public.banners table when available (faster & structured)
-      if (bannersData && Array.isArray(bannersData) && bannersData.length > 0) {
-        currentPromoBanners = bannersData.map((b, idx) => ({
+      // Dedicated public.banners table is the single source of truth whenever reachable
+      if (!bannersRes.error && Array.isArray(bannersRes.data)) {
+        currentPromoBanners = bannersRes.data.map((b, idx) => ({
           id: b.id,
           name: b.name || `Promoción ${idx + 1}`,
           desktopImg: b.desktop_img || '',
@@ -1392,6 +1376,8 @@ function App() {
           active: b.is_active !== false,
           order: typeof b.display_order === 'number' ? b.display_order : idx
         }));
+      } else if (legacySettingsBanners.length > 0) {
+        currentPromoBanners = legacySettingsBanners;
       }
       
       setConfig({
@@ -3178,63 +3164,108 @@ function App() {
     fetchStoreData();
   };
 
-  // Promo Banners actions (syncs natively with public.banners table, fallback to settings)
+  // Promo Banners actions (syncs strictly with public.banners and reports any DB/RLS error clearly)
   const handleSavePromoBanners = async (updatedBanners) => {
     try {
       const ordered = (updatedBanners || []).map((b, idx) => ({
         ...b,
         order: idx
       }));
-      setPromoBanners(ordered);
-      try {
-        localStorage.setItem('kaldirev_promo_banners', JSON.stringify(ordered));
-      } catch (e) {}
 
-      // Try syncing directly to dedicated public.banners table first
-      const { error: deleteErr } = await supabase.from('banners').delete().neq('id', -1);
-      if (!deleteErr) {
-        if (ordered.length > 0) {
-          const rows = ordered.map((b, idx) => ({
-            name: b.name || `Promoción ${idx + 1}`,
-            desktop_img: b.desktopImg || b.imgSrc || b.mobileImg || '',
-            mobile_img: b.mobileImg || b.imgSrc || b.desktopImg || '',
-            action_type: b.actionType || 'none',
-            action_target: b.actionTarget || '',
-            display_order: idx,
-            is_active: b.active !== false
-          }));
-          const { data: insertedRows, error: insertErr } = await supabase
-            .from('banners')
-            .insert(rows)
-            .select('*')
-            .order('display_order', { ascending: true });
+      // 1. Check current rows in public.banners
+      const { data: existingRows, error: fetchErr } = await supabase
+        .from('banners')
+        .select('id');
 
-          if (!insertErr && insertedRows) {
-            const synced = insertedRows.map((b, idx) => ({
-              id: b.id,
-              name: b.name,
-              desktopImg: b.desktop_img,
-              mobileImg: b.mobile_img || b.desktop_img,
-              actionType: b.action_type || 'none',
-              actionTarget: b.action_target || '',
-              active: b.is_active !== false,
-              order: typeof b.display_order === 'number' ? b.display_order : idx
-            }));
-            setPromoBanners(synced);
-            try {
-              localStorage.setItem('kaldirev_promo_banners', JSON.stringify(synced));
-            } catch (e) {}
-          }
+      if (fetchErr) {
+        if (fetchErr.code === '42P01') {
+          // Table does not exist yet -> fallback to settings
+          setPromoBanners(ordered);
+          try { localStorage.setItem('kaldirev_promo_banners', JSON.stringify(ordered)); } catch (e) {}
+          await handleSaveSettings('promo_banners', ordered);
+          return true;
         }
-      } else {
-        // Fallback if migration hasn't been executed yet
-        await handleSaveSettings('promo_banners', ordered);
+        throw new Error(`No se pudo leer la tabla banners: ${fetchErr.message}`);
       }
+
+      // 2. Delete existing rows by exact IDs and verify deletion actually took effect
+      if (existingRows && existingRows.length > 0) {
+        const idsToDelete = existingRows.map(r => r.id);
+        const { data: deletedRows, error: deleteErr } = await supabase
+          .from('banners')
+          .delete()
+          .in('id', idsToDelete)
+          .select('id');
+
+        if (deleteErr) {
+          throw new Error(`Error al actualizar banners en Supabase: ${deleteErr.message}`);
+        }
+        if (!deletedRows || deletedRows.length === 0) {
+          throw new Error('Supabase bloqueó el borrado en la tabla "banners" (revisa permisos / RLS en SQL Editor).');
+        }
+      }
+
+      // 3. Insert ordered banners
+      let synced = [];
+      if (ordered.length > 0) {
+        const rows = ordered.map((b, idx) => ({
+          name: b.name || `Promoción ${idx + 1}`,
+          desktop_img: b.desktopImg || b.imgSrc || b.mobileImg || '',
+          mobile_img: b.mobileImg || b.imgSrc || b.desktopImg || '',
+          action_type: b.actionType || 'none',
+          action_target: b.actionTarget || '',
+          display_order: idx,
+          is_active: b.active !== false
+        }));
+
+        const { data: insertedRows, error: insertErr } = await supabase
+          .from('banners')
+          .insert(rows)
+          .select('*')
+          .order('display_order', { ascending: true });
+
+        if (insertErr) {
+          throw new Error(`Error al guardar los banners en Supabase: ${insertErr.message}`);
+        }
+        if (!insertedRows || insertedRows.length === 0) {
+          throw new Error('Supabase no permitió insertar en "banners" (revisa permisos / RLS).');
+        }
+
+        synced = insertedRows.map((b, idx) => ({
+          id: b.id,
+          name: b.name,
+          desktopImg: b.desktop_img,
+          mobileImg: b.mobile_img || b.desktop_img,
+          actionType: b.action_type || 'none',
+          actionTarget: b.action_target || '',
+          active: b.is_active !== false,
+          order: typeof b.display_order === 'number' ? b.display_order : idx
+        }));
+      }
+
+      setPromoBanners(synced);
+      try {
+        localStorage.setItem('kaldirev_promo_banners', JSON.stringify(synced));
+      } catch (e) {}
 
       setShowAdminSaveToast(true);
       setTimeout(() => setShowAdminSaveToast(false), 2500);
+      return true;
     } catch (err) {
       console.error("Error al guardar banners de portada:", err);
+      // Reload real DB state so UI never shows fake unsaved changes
+      await fetchStoreData();
+      if (window.Swal) {
+        window.Swal.fire({
+          title: 'No se pudo guardar en Supabase',
+          text: err.message || 'Verifica los permisos de la tabla public.banners en Supabase.',
+          icon: 'error',
+          confirmButtonColor: '#0e3e2f'
+        });
+      } else {
+        alert('Error al guardar en Supabase: ' + err.message);
+      }
+      return false;
     }
   };
 
@@ -6009,7 +6040,7 @@ Por favor, confírmenme el despacho y el horario aproximado de entrega. ¡Muchas
                           <span style={{ fontSize: '1.4rem', fontWeight: 900, color: 'var(--accent-gold)' }}>+</span>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', background: '#f8fafc', padding: '8px 12px', borderRadius: '10px', border: '1px solid #e2e8f0', flex: 1, minWidth: '180px' }}>
                             <img 
-                              src={resolveAssetUrl(getProductImage(complementary.id) || 'products/calcio.webp')} 
+                              src={resolveAssetUrl(getProductImage(complementary.id) || 'products/cordycafe.webp')} 
                               alt="" 
                               style={{ width: '48px', height: '48px', objectFit: 'contain' }} 
                             />

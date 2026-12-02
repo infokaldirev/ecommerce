@@ -185,7 +185,7 @@ export const SamsungShowcase = ({
                     style={{ cursor: 'pointer' }}
                   >
                     <img
-                      src={getImageSource(item, 'products/calcio.webp')}
+                      src={getImageSource(item, 'products/cordycafe.webp')}
                       alt={item.name || "Suplemento Tiens"}
                       className="samsung-sub-img"
                       loading="lazy"

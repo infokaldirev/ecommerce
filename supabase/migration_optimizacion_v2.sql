@@ -106,28 +106,12 @@ CREATE TABLE IF NOT EXISTS public.banners (
     ends_at TIMESTAMPTZ
 );
 
--- Migrar banners si ya existían en settings.promo_banners o insertar defaults si está vacía
-INSERT INTO public.banners (name, desktop_img, mobile_img, action_type, action_target, display_order, is_active)
-SELECT
-  'CordyCafé Tiens — Activa tu Energía',
-  'products/kit_energia_diaria.jpg',
-  'products/cordycafe-banner-energia.jpg',
-  'search',
-  'Cordy',
-  0,
-  true
-WHERE NOT EXISTS (SELECT 1 FROM public.banners);
+-- Permisos abiertos para lectura en tienda y escritura desde el panel (coherente con products/combos)
+ALTER TABLE public.banners DISABLE ROW LEVEL SECURITY;
+GRANT ALL ON TABLE public.banners TO anon, authenticated, service_role;
+GRANT USAGE, SELECT ON SEQUENCE public.banners_id_seq TO anon, authenticated, service_role;
 
-INSERT INTO public.banners (name, desktop_img, mobile_img, action_type, action_target, display_order, is_active)
-SELECT
-  'Kits de Bienestar y Salud Ósea',
-  'products/kit_bienestar_huesos.jpg',
-  'products/kit_bienestar_huesos.jpg',
-  'scroll_kits',
-  '',
-  1,
-  true
-WHERE (SELECT COUNT(*) FROM public.banners) < 2;
+-- Nota: Los banners se suben a Cloudinary directamente desde Admin -> Banners de Portada (sin rutas locales).
 
 -- ==============================================================================
 -- 3. NORMALIZACIÓN DE RELACIONES Y COLUMNAS DE AUDITORÍA (updated_at)

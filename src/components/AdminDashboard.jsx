@@ -3577,8 +3577,10 @@ export default function AdminDashboard(props) {
                           updated = updated.map(b => b.id === payload.id ? payload : b);
                         }
                         const normalized = updated.map((b, i) => ({ ...b, order: i }));
-                        if (handleSavePromoBanners) await handleSavePromoBanners(normalized);
-                        setEditingBannerId(null);
+                        const savedOk = handleSavePromoBanners ? await handleSavePromoBanners(normalized) : false;
+                        if (savedOk) {
+                          setEditingBannerId(null);
+                        }
                       }}>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
                           {/* Campaign Name */}
@@ -3609,7 +3611,7 @@ export default function AdminDashboard(props) {
                               <input
                                 type="text"
                                 className="form-input"
-                                placeholder="O pega enlace URL / ruta (ej: products/...)"
+                                placeholder="Sube una imagen o pega URL de Cloudinary (https://res.cloudinary.com/...)"
                                 value={bannerFormData.desktopImg}
                                 onChange={(e) => setBannerFormData({ ...bannerFormData, desktopImg: e.target.value })}
                               />
@@ -3634,7 +3636,7 @@ export default function AdminDashboard(props) {
                               <input
                                 type="text"
                                 className="form-input"
-                                placeholder="O pega enlace URL / ruta (si se deja vacío usa la de PC)"
+                                placeholder="Sube una imagen o pega URL de Cloudinary (si está vacío usa la de PC)"
                                 value={bannerFormData.mobileImg}
                                 onChange={(e) => setBannerFormData({ ...bannerFormData, mobileImg: e.target.value })}
                               />
@@ -3826,11 +3828,20 @@ export default function AdminDashboard(props) {
 
                             {/* Name & Status */}
                             <div style={{ minWidth: '180px' }}>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '4px' }}>
                                 <strong style={{ fontSize: '0.98rem', color: '#0f172a' }}>{b.name}</strong>
                                 <span style={{ fontSize: '0.7rem', fontWeight: 800, padding: '2px 8px', borderRadius: '12px', background: b.active ? '#dcfce7' : '#f1f5f9', color: b.active ? '#166534' : '#64748b' }}>
                                   {b.active ? 'Activo' : 'Pausado'}
                                 </span>
+                                {(b.desktopImg?.includes('cloudinary.com') && b.mobileImg?.includes('cloudinary.com')) ? (
+                                  <span style={{ fontSize: '0.68rem', fontWeight: 800, padding: '2px 7px', borderRadius: '12px', background: '#eff6ff', color: '#1d4ed8' }}>
+                                    Cloudinary ✓
+                                  </span>
+                                ) : (
+                                  <span style={{ fontSize: '0.68rem', fontWeight: 800, padding: '2px 7px', borderRadius: '12px', background: '#fef2f2', color: '#b91c1c' }}>
+                                    Ruta local ⚠
+                                  </span>
+                                )}
                               </div>
                               <span style={{ fontSize: '0.78rem', color: '#64748b' }}>
                                 Clic: {b.actionType === 'none' ? 'Solo imagen' : b.actionType === 'product' ? 'Abre producto' : b.actionType === 'combo' ? 'Abre kit' : b.actionType === 'category' ? `Categoría: ${b.actionTarget}` : b.actionType === 'scroll_kits' ? 'Kits Recomendados' : b.actionType === 'url' ? 'Enlace externo' : 'Catálogo'}
